@@ -35,8 +35,8 @@ set "game_server_model_array[2]=gameserver"
 set "game_server_model_array[3]=loginserver"
 set "game_server_model_array[4]=gateway"
 
-set "global_server_model_array[100]=allserver"
-set "global_server_model_array[101]=logserver"
+set "global_server_model_array[5]=allserver"
+set "global_server_model_array[6]=logserver"
 
 :::::数据库类型固定只有两种，create / delete / clear / update 执行时由玩家按序号选择
 set "db_type_array[1]=dbserver"
@@ -337,8 +337,8 @@ echo   【2】!game_server_model_array[2]!
 echo   【3】!game_server_model_array[3]!
 echo   【4】!game_server_model_array[4]!
 echo 公共服:
-echo   【100】!global_server_model_array[100]!
-echo   【101】!global_server_model_array[101]!
+echo   【5】!global_server_model_array[5]!
+echo   【6】!global_server_model_array[6]!
 set /p "server_select=输入序号选择服务器类型: "
 
 ::::校验：必须是数字
@@ -348,8 +348,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-::::按 100 分界选分组，再从对应数组取下标对应的类型，取不到（空）就是无效序号
-if !server_select! geq 100 (
+::::按 5 分界选分组，再从对应数组取下标对应的类型，取不到（空）就是无效序号
+if !server_select! geq 5 (
     set "server_group=global"
 ) else (
     set "server_group=game"
