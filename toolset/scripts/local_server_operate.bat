@@ -4,12 +4,13 @@ setlocal enabledelayedexpansion
 ::::统一切到 936 代码页，保证本脚本（GBK）里的中文正常显示
 chcp 936 >nul
 
-::::用法: local_server_operate.bat <功能名> <项目目录> [服务器名/数据库名] [游戏基准端口]
+::::用法: local_server_operate.bat <功能名> <项目目录> [服务器名/数据库名] [游戏基准端口] [渠道名]
 ::::功能名: build（编译）/ rebuild（重编）/ clean（清理）/ release（发布）
 ::::        start（开服）/ stop（关服）/ status（查看）
 ::::项目目录 = 检出根目录\项目名，由调用方传进来，脚本里不写死项目路径
 ::::第3参数：start / stop / status 时是服务器名（server_tool.sh 的 -n），数据库操作时是库名中间段
 ::::第4参数：start 时是「游戏基准端口」，端口公式的基准值，由界面「本地服管理」传入
+::::第5参数：start 时是「渠道名」，替换启服配置里的 PLAT_NAME 占位符，由界面「本地服管理」传入
 ::::服务器类型（-m）和服ID（-s）都不走参数，start / stop / status 时由脚本在控制台里让玩家选
 ::::服务器类型选 allserver 时，脚本遍历所选分组（游戏服/公共服）已定义的类型逐个执行
 :::::------------------------------------------------------------
@@ -27,6 +28,7 @@ set "action=%~1"
 set "project_dir=%~2"
 set "db_name=%~3"
 set "game_base_port=%~4"
+set "game_plat_name=%~5"
 
 ::::服务器类型分两组（游戏服 game_server_model_array / 公共服 global_server_model_array），start / stop / status 执行时由玩家按序号选择
 ::::加减服务器类型只改这里，start / stop / status 会自动遍历；值必须和 server_tool.sh 的 -m 取值一致
@@ -241,6 +243,11 @@ if "!game_base_port!"=="" (
     exit /b 1
 )
 
+if "!game_plat_name!"=="" (
+    echo [错误] 未指定渠道名，请在界面「本地服管理」填写「渠道名」并点「确认」后重试
+    exit /b 1
+)
+
 call :select_server_model
 if errorlevel 1 exit /b 1
 
@@ -251,7 +258,7 @@ call :to_wsl_path "!skynet_dir!"
 
 ::::没选 allserver 就只执行选中的那个类型
 if /i not "!server_model!"=="allserver" (
-    call :prepare_server_port "!server_model!" "!game_base_port!"
+    call :prepare_launch_vars "!server_model!" "!game_base_port!" "!game_plat_name!"
     if errorlevel 1 exit /b 1
     echo "[操作] 开服 服务器类型: !server_model!"
     set "ssh_commond=cd '!wsl_path!' && sudo ./server_tool.sh -o start -m !server_model! -n !db_name! -s !server_id!"
@@ -262,7 +269,7 @@ if /i not "!server_model!"=="allserver" (
 set "model_array_prefix=!server_group!_server_model_array"
 for /f "tokens=1,* delims==" %%a in ('set !model_array_prefix![') do (
     if /i not "%%b"=="allserver" (
-        call :prepare_server_port "%%b" "!game_base_port!"
+        call :prepare_launch_vars "%%b" "!game_base_port!" "!game_plat_name!"
         if errorlevel 1 exit /b !errorlevel!
         echo "[操作] 开服 服务器类型: %%b"
         set "ssh_commond=cd '!wsl_path!' && sudo ./server_tool.sh -o start -m %%b -n !db_name! -s !server_id!"
@@ -478,17 +485,18 @@ set "wsl_path=/mnt/!to_wsl_drive!!to_wsl_rest!"
 exit /b 0
 
 ::::------------------------------------------------------------
-::::开服前准备：把 <服务器类型>_config_vars.sh 里的 COMMON_PORT_N 按公式替换成算出的端口
-::::  入参: %~1 服务器类型名（如 dbserver）、%~2 游戏基准端口
+::::开服前准备：把 <服务器类型>_config_vars.sh 里的 COMMON_PORT_N 按公式替换成算出的端口，并把 PLAT_NAME 替换成渠道名
+::::  入参: %~1 服务器类型名（如 dbserver）、%~2 游戏基准端口、%~3 渠道名
 ::::------------------------------------------------------------
-:prepare_server_port
+:prepare_launch_vars
 set "prepare_model=%~1"
 set "prepare_base_port=%~2"
+set "prepare_plat_name=%~3"
 
 call :get_server_type_number "!prepare_model!"
 if errorlevel 1 exit /b 1
 
-call :replace_common_port "!prepare_model!" "!server_type_number!" "!prepare_base_port!"
+call :replace_launch_vars "!prepare_model!" "!server_type_number!" "!prepare_base_port!" "!prepare_plat_name!"
 exit /b !errorlevel!
 
 ::::------------------------------------------------------------
@@ -519,16 +527,17 @@ set "server_type_number=!get_type_var:]=!"
 exit /b 0
 
 ::::------------------------------------------------------------
-::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 COMMON_PORT_N
-::::  入参: %~1 服务器类型名、%~2 服务器类型序号、%~3 游戏基准端口
+::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 COMMON_PORT_N 和 PLAT_NAME
+::::  入参: %~1 服务器类型名、%~2 服务器类型序号、%~3 游戏基准端口、%~4 渠道名
 ::::  端口公式: COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数
 ::::  复制源(不动): !skynet_dir!\ikun\launchconfig\<服务器类型名>_config_vars.sh
 ::::  复制出:      !skynet_dir!\ikun\launchconfig\<服务器类型名>_<服务器名>_s<服ID>.txt（按类型+服务器名+服ID拼）
 ::::------------------------------------------------------------
-:replace_common_port
+:replace_launch_vars
 set "replace_model=%~1"
 set "replace_type_no=%~2"
 set "replace_base_port=%~3"
+set "replace_plat_name=%~4"
 set "replace_source=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars.sh"
 set "replace_file=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars_tmp.sh"
 
@@ -543,14 +552,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('PLAT_NAME', '%replace_plat_name%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [错误] 替换渠道名失败: !replace_file!
+    exit /b 1
+)
 
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换端口失败: !replace_file!
     exit /b 1
 )
 
-echo "[端口] !replace_model! 已生成 !replace_file!，基准端口=!replace_base_port! 服务器类型序号=!replace_type_no! 服务器类型总数=!server_type_total!"
+echo "[端口] !replace_model! 已生成 !replace_file!，基准端口=!replace_base_port! 服务器类型序号=!replace_type_no! 服务器类型总数=!server_type_total! 渠道名=!replace_plat_name!"
 exit /b 0
 
 ::::------------------------------------------------------------

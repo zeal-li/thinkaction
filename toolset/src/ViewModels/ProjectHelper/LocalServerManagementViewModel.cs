@@ -23,6 +23,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         private const string ServerScriptFileName = "local_server_operate.bat";
 
         private const string GameDatabaseKey = "游戏数据库";
+        private const string ChannelNameKey = "渠道名";
         private const string GameBasePortKey = "游戏基准端口";
         private const string LogServerPortKey = "日志服端口";
 
@@ -31,6 +32,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         private readonly Dictionary<string, string> _savedValues = new Dictionary<string, string>();
 
         private string _gameDatabase = string.Empty;
+        private string _channelName = string.Empty;
         private string _gameBasePort = string.Empty;
         private string _logServerPort = string.Empty;
         private bool _hasPendingChanges;
@@ -88,6 +90,19 @@ namespace ToolSet.ViewModels.ProjectHelper
             set
             {
                 if (SetProperty(ref _gameDatabase, value))
+                {
+                    RefreshPendingChanges();
+                }
+            }
+        }
+
+        /// <summary>渠道名。</summary>
+        public string ChannelName
+        {
+            get => _channelName;
+            set
+            {
+                if (SetProperty(ref _channelName, value))
                 {
                     RefreshPendingChanges();
                 }
@@ -176,6 +191,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         {
             _isLoading = true;
             GameDatabase = ReadValue(GameDatabaseKey);
+            ChannelName = ReadValue(ChannelNameKey);
             GameBasePort = ReadValue(GameBasePortKey);
             LogServerPort = ReadValue(LogServerPortKey);
             _isLoading = false;
@@ -192,6 +208,7 @@ namespace ToolSet.ViewModels.ProjectHelper
                 _config.SetValues(section, new Dictionary<string, string>
                 {
                     [GameDatabaseKey] = GameDatabase,
+                    [ChannelNameKey] = ChannelName,
                     [GameBasePortKey] = GameBasePort,
                     [LogServerPortKey] = LogServerPort,
                 });
@@ -203,6 +220,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         private void MarkAsSaved()
         {
             _savedValues[GameDatabaseKey] = GameDatabase;
+            _savedValues[ChannelNameKey] = ChannelName;
             _savedValues[GameBasePortKey] = GameBasePort;
             _savedValues[LogServerPortKey] = LogServerPort;
 
@@ -218,6 +236,7 @@ namespace ToolSet.ViewModels.ProjectHelper
 
             HasPendingChanges =
                 GameDatabase != _savedValues[GameDatabaseKey]
+                || ChannelName != _savedValues[ChannelNameKey]
                 || GameBasePort != _savedValues[GameBasePortKey]
                 || LogServerPort != _savedValues[LogServerPortKey];
         }
@@ -247,6 +266,12 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// 没点「确认」时输入框的改动不会带进脚本。
         /// </summary>
         private string ConfirmedGameBasePort => ReadValue(GameBasePortKey);
+
+        /// <summary>
+        /// 配置里已确认的「渠道名」，开服时作为第 5 个参数下发给脚本；
+        /// 没点「确认」时输入框的改动不会带进脚本。
+        /// </summary>
+        private string ConfirmedChannelName => ReadValue(ChannelNameKey);
 
         /// <summary>查询：调 local_server_operate.bat db_query，列出所有库并按「游戏数据库」模糊匹配，打印匹配到的库名。</summary>
         private void Query() => RunDatabaseAction("db_query", ConfirmedGameDatabase);
@@ -325,7 +350,7 @@ namespace ToolSet.ViewModels.ProjectHelper
             }
         }
 
-        private void StartGameServer() => RunServerControl("start", ConfirmedGameBasePort);
+        private void StartGameServer() => RunServerControl("start", ConfirmedGameBasePort, ConfirmedChannelName);
 
         private void StopGameServer() => RunServerControl("stop");
 
@@ -334,14 +359,15 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// <summary>
         /// 开服 / 关服 / 查看统一走 scripts/local_server_operate.bat：传功能名、项目目录和服务器名
         /// （对应 server_tool.sh 的 -n，用配置里已确认的「游戏数据库」），
-        /// 开服还多传「游戏基准端口」（第 4 个参数，端口公式的基准值）。
+        /// 开服还多传「游戏基准端口」（第 4 个参数，端口公式的基准值）和「渠道名」（第 5 个参数）。
         /// 服务器类型（-m）和服ID（-s）由脚本在控制台里让玩家选，选 allserver 时脚本自己逐个类型执行。
         /// </summary>
         /// <param name="action">脚本功能名：start / stop / status。</param>
         /// <param name="gameBasePort">开服时传「游戏基准端口」；stop / status 传空串（脚本不使用）。</param>
-        private void RunServerControl(string action, string gameBasePort = "")
+        /// <param name="gamePlatName">开服时传「渠道名」；stop / status 传空串（脚本不使用）。</param>
+        private void RunServerControl(string action, string gameBasePort = "", string gamePlatName = "")
             => _scripts.RunInConsole(
                 AppScripts.GetScriptPath(ServerScriptFileName),
-                action, CurrentProjectDir, ConfirmedGameDatabase, gameBasePort);
+                action, CurrentProjectDir, ConfirmedGameDatabase, gameBasePort, gamePlatName);
     }
 }
