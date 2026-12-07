@@ -4,11 +4,12 @@ setlocal enabledelayedexpansion
 ::::统一切到 936 代码页，保证本脚本（GBK）里的中文正常显示
 chcp 936 >nul
 
-::::用法: local_server_operate.bat <功能名> <项目目录> [服务器名/数据库名]
+::::用法: local_server_operate.bat <功能名> <项目目录> [服务器名/数据库名] [游戏基准端口]
 ::::功能名: build（编译）/ rebuild（重编）/ clean（清理）/ release（发布）
 ::::        start（开服）/ stop（关服）/ status（查看）
 ::::项目目录 = 检出根目录\项目名，由调用方传进来，脚本里不写死项目路径
 ::::第3参数：start / stop / status 时是服务器名（server_tool.sh 的 -n），数据库操作时是库名中间段
+::::第4参数：start 时是「游戏基准端口」，端口公式的基准值，由界面「本地服管理」传入
 ::::服务器类型（-m）和服ID（-s）都不走参数，start / stop / status 时由脚本在控制台里让玩家选
 ::::服务器类型选 allserver 时，脚本遍历所选分组（游戏服/公共服）已定义的类型逐个执行
 :::::------------------------------------------------------------
@@ -25,6 +26,7 @@ chcp 936 >nul
 set "action=%~1"
 set "project_dir=%~2"
 set "db_name=%~3"
+set "game_base_port=%~4"
 
 ::::服务器类型分两组（游戏服 game_server_model_array / 公共服 global_server_model_array），start / stop / status 执行时由玩家按序号选择
 ::::加减服务器类型只改这里，start / stop / status 会自动遍历；值必须和 server_tool.sh 的 -m 取值一致
@@ -41,6 +43,11 @@ set "global_server_model_array[6]=logserver"
 :::::数据库类型固定只有两种，create / delete / clear / update 执行时由玩家按序号选择
 set "db_type_array[1]=dbserver"
 set "db_type_array[2]=logserver"
+
+:::::端口规划：COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数
+:::::服务器类型序号 = 上面 game_server_model_array / global_server_model_array 的数组下标（dbserver=1、gameserver=2、loginserver=3、gateway=4、logserver=6）
+:::::服务器类型总数 = global_server_model_array 最大下标（当前 6），加减服类型时同步改这里
+set "server_type_total=6"
 
 if "!action!"=="" (
     call :print_usage
@@ -138,7 +145,7 @@ exit /b !errorlevel!
 ::::用法
 ::::------------------------------------------------------------
 :print_usage
-echo 用法: %~nx0 ^<功能名^> ^<项目目录^> [服务器名/数据库名]
+echo 用法: %~nx0 ^<功能名^> ^<项目目录^> [服务器名/数据库名] [游戏基准端口]
 echo 可用功能:
 echo   build   - 编译：登录 WSL，进入「项目目录\server\skynet」用 sudo 执行 ./server_tool.sh -o build
 echo   rebuild - 重编：同上，-o rebuild
@@ -229,6 +236,11 @@ exit /b !errorlevel!
 call :check_release_skynet_dir
 if errorlevel 1 exit /b 1
 
+if "!game_base_port!"=="" (
+    echo [错误] 未指定游戏基准端口，请在界面「本地服管理」填写「游戏基准端口」并点「确认」后重试
+    exit /b 1
+)
+
 call :select_server_model
 if errorlevel 1 exit /b 1
 
@@ -239,6 +251,8 @@ call :to_wsl_path "!skynet_dir!"
 
 ::::没选 allserver 就只执行选中的那个类型
 if /i not "!server_model!"=="allserver" (
+    call :prepare_server_port "!server_model!" "!game_base_port!"
+    if errorlevel 1 exit /b 1
     echo "[操作] 开服 服务器类型: !server_model!"
     set "ssh_commond=cd '!wsl_path!' && sudo ./server_tool.sh -o start -m !server_model! -n !db_name! -s !server_id!"
     call "%~dp0sshcall_wsl.bat" "!ssh_commond!"
@@ -248,6 +262,8 @@ if /i not "!server_model!"=="allserver" (
 set "model_array_prefix=!server_group!_server_model_array"
 for /f "tokens=1,* delims==" %%a in ('set !model_array_prefix![') do (
     if /i not "%%b"=="allserver" (
+        call :prepare_server_port "%%b" "!game_base_port!"
+        if errorlevel 1 exit /b !errorlevel!
         echo "[操作] 开服 服务器类型: %%b"
         set "ssh_commond=cd '!wsl_path!' && sudo ./server_tool.sh -o start -m %%b -n !db_name! -s !server_id!"
         call "%~dp0sshcall_wsl.bat" "!ssh_commond!"
@@ -459,6 +475,82 @@ for %%d in (a b c d e f g h i j k l m n o p q r s t u v w x y z) do (
 
 set "to_wsl_rest=!to_wsl_rest:\=/!"
 set "wsl_path=/mnt/!to_wsl_drive!!to_wsl_rest!"
+exit /b 0
+
+::::------------------------------------------------------------
+::::开服前准备：把 <服务器类型>_config_vars.sh 里的 COMMON_PORT_N 按公式替换成算出的端口
+::::  入参: %~1 服务器类型名（如 dbserver）、%~2 游戏基准端口
+::::------------------------------------------------------------
+:prepare_server_port
+set "prepare_model=%~1"
+set "prepare_base_port=%~2"
+
+call :get_server_type_number "!prepare_model!"
+if errorlevel 1 exit /b 1
+
+call :replace_common_port "!prepare_model!" "!server_type_number!" "!prepare_base_port!"
+exit /b !errorlevel!
+
+::::------------------------------------------------------------
+::::公共接口：按服务器类型名查它在 model 数组里的下标（即端口公式里的「服务器类型」）
+::::  入参: %~1 服务器类型名（如 dbserver）
+::::  出参: 变量 server_type_number（数组下标，如 1）；找不到时 exit /b 1
+::::------------------------------------------------------------
+:get_server_type_number
+set "server_type_number="
+set "get_type_name=%~1"
+set "get_type_var="
+
+for /f "tokens=1,* delims==" %%a in ('set game_server_model_array[') do (
+    if /i "%%b"=="!get_type_name!" set "get_type_var=%%a"
+)
+for /f "tokens=1,* delims==" %%a in ('set global_server_model_array[') do (
+    if /i "%%b"=="!get_type_name!" set "get_type_var=%%a"
+)
+
+if not defined get_type_var (
+    echo [错误] 未定义的服务器类型: !get_type_name!
+    exit /b 1
+)
+
+::::从「game_server_model_array[1]」里抽出下标 1
+set "get_type_var=!get_type_var:*[=!"
+set "server_type_number=!get_type_var:]=!"
+exit /b 0
+
+::::------------------------------------------------------------
+::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 COMMON_PORT_N
+::::  入参: %~1 服务器类型名、%~2 服务器类型序号、%~3 游戏基准端口
+::::  端口公式: COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数
+::::  复制源(不动): !skynet_dir!\ikun\launchconfig\<服务器类型名>_config_vars.sh
+::::  复制出:      !skynet_dir!\ikun\launchconfig\<服务器类型名>_<服务器名>_s<服ID>.txt（按类型+服务器名+服ID拼）
+::::------------------------------------------------------------
+:replace_common_port
+set "replace_model=%~1"
+set "replace_type_no=%~2"
+set "replace_base_port=%~3"
+set "replace_source=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars.sh"
+set "replace_file=!skynet_dir!\ikun\launchconfig\!replace_model!_!db_name!_s!server_id!.txt"
+
+if not exist "!replace_source!" (
+    echo [错误] 未找到启服配置模板: !replace_source!
+    exit /b 1
+)
+
+copy /y "!replace_source!" "!replace_file!" >nul
+if errorlevel 1 (
+    echo [错误] 复制启服配置模板失败: !replace_source!
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+
+if errorlevel 1 (
+    echo [错误] 替换端口失败: !replace_file!
+    exit /b 1
+)
+
+echo "[端口] !replace_model! 已生成 !replace_file!，基准端口=!replace_base_port! 服务器类型序号=!replace_type_no! 服务器类型总数=!server_type_total!"
 exit /b 0
 
 ::::------------------------------------------------------------
