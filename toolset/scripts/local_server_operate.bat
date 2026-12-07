@@ -528,9 +528,10 @@ set "server_type_number=!get_type_var:]=!"
 exit /b 0
 
 ::::------------------------------------------------------------
-::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N 和 PLAT_NAME
+::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N 和 PLAT_NAME
 ::::  入参: %~1 服务器类型名、%~2 服务器类型序号、%~3 游戏基准端口、%~4 渠道名、%~5 服务器ID
 ::::  端口公式: LISTENT_COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数 + 1000 * 服务器ID
+::::           CONNECT_COMMON_PORT_N = LISTENT_COMMON_PORT_N + 500
 ::::  复制源(不动): !skynet_dir!\ikun\launchconfig\<服务器类型名>_config_vars.sh
 ::::  复制出:      !skynet_dir!\ikun\launchconfig\<服务器类型名>_<服务器名>_s<服ID>.txt（按类型+服务器名+服ID拼）
 ::::------------------------------------------------------------
@@ -562,7 +563,13 @@ if errorlevel 1 (
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('LISTENT_COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0 + $id * 1000)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
-    echo [错误] 替换端口失败: !replace_file!
+    echo [错误] 替换监听端口失败: !replace_file!
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('CONNECT_COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0 + $id * 1000 + 500)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [错误] 替换连接端口失败: !replace_file!
     exit /b 1
 )
 
