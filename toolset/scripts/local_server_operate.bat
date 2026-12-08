@@ -558,6 +558,28 @@ if errorlevel 1 (
     exit /b 1
 )
 
+::::dbserver 才需要拼数据库名并替换 CFG_MYSQL_DBNAME
+if /i "!replace_model!"=="dbserver" (
+    set "replace_dbserver_db_name=dbserver_!db_name!_!replace_server_id!"
+
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '!replace_file!'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_DBNAME', '!replace_dbserver_db_name!'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+    if errorlevel 1 (
+        echo [错误] 替换数据库名失败: !replace_file!
+        exit /b 1
+    )
+)
+
+::::logserver 才需要拼数据库名并替换 CFG_MYSQL_DBNAME
+if /i "!replace_model!"=="logserver" (
+    set "replace_dbserver_db_name=logserver_!db_name!_!replace_server_id!"
+
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '!replace_file!'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_DBNAME', '!replace_dbserver_db_name!'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+    if errorlevel 1 (
+        echo [错误] 替换数据库名失败: !replace_file!
+        exit /b 1
+    )
+)
+
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('PLAT_NAME', '%replace_plat_name%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换渠道名失败: !replace_file!
