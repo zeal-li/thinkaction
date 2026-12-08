@@ -46,11 +46,6 @@ set "global_server_model_array[6]=logserver"
 set "db_type_array[1]=dbserver"
 set "db_type_array[2]=logserver"
 
-:::::端口规划：LISTENT_COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数
-:::::服务器类型序号 = 上面 game_server_model_array / global_server_model_array 的数组下标（dbserver=1、gameserver=2、loginserver=3、gateway=4、logserver=6）
-:::::服务器类型总数 = global_server_model_array 最大下标（当前 6），加减服类型时同步改这里
-set "server_type_total=6"
-
 if "!action!"=="" (
     call :print_usage
     exit /b 1
@@ -497,53 +492,22 @@ set "prepare_base_port=%~2"
 set "prepare_plat_name=%~3"
 set "prepare_server_id=%~4"
 
-call :get_server_type_number "!prepare_model!"
-if errorlevel 1 exit /b 1
-
-call :replace_launch_vars "!prepare_model!" "!server_type_number!" "!prepare_base_port!" "!prepare_plat_name!" "!prepare_server_id!"
+call :replace_launch_vars "!prepare_model!" "!prepare_base_port!" "!prepare_plat_name!" "!prepare_server_id!"
 exit /b !errorlevel!
 
 ::::------------------------------------------------------------
-::::公共接口：按服务器类型名查它在 model 数组里的下标（即端口公式里的「服务器类型」）
-::::  入参: %~1 服务器类型名（如 dbserver）
-::::  出参: 变量 server_type_number（数组下标，如 1）；找不到时 exit /b 1
-::::------------------------------------------------------------
-:get_server_type_number
-set "server_type_number="
-set "get_type_name=%~1"
-set "get_type_var="
-
-for /f "tokens=1,* delims==" %%a in ('set game_server_model_array[') do (
-    if /i "%%b"=="!get_type_name!" set "get_type_var=%%a"
-)
-for /f "tokens=1,* delims==" %%a in ('set global_server_model_array[') do (
-    if /i "%%b"=="!get_type_name!" set "get_type_var=%%a"
-)
-
-if not defined get_type_var (
-    echo [错误] 未定义的服务器类型: !get_type_name!
-    exit /b 1
-)
-
-::::从「game_server_model_array[1]」里抽出下标 1
-set "get_type_var=!get_type_var:*[=!"
-set "server_type_number=!get_type_var:]=!"
-exit /b 0
-
-::::------------------------------------------------------------
 ::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N / CFG_MYSQL_* 和 PLAT_NAME
-::::  入参: %~1 服务器类型名、%~2 服务器类型序号、%~3 游戏基准端口、%~4 渠道名、%~5 服务器ID
-::::  端口公式: LISTENT_COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数 + 1000 * 服务器ID
+::::  入参: %~1 服务器类型名、%~2 游戏基准端口、%~3 渠道名、%~4 服务器ID
+::::  端口公式: LISTENT_COMMON_PORT_N = 游戏基准端口 + 100 * 服务器ID + N
 ::::           CONNECT_COMMON_PORT_N = LISTENT_COMMON_PORT_N + 500
 ::::  复制源(不动): !skynet_dir!\ikun\launchconfig\<服务器类型名>_config_vars.sh
 ::::  复制出:      !skynet_dir!\ikun\launchconfig\<服务器类型名>_<服务器名>_s<服ID>.txt（按类型+服务器名+服ID拼）
 ::::------------------------------------------------------------
 :replace_launch_vars
 set "replace_model=%~1"
-set "replace_type_no=%~2"
-set "replace_base_port=%~3"
-set "replace_plat_name=%~4"
-set "replace_server_id=%~5"
+set "replace_base_port=%~2"
+set "replace_plat_name=%~3"
+set "replace_server_id=%~4"
 set "replace_source=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars.sh"
 set "replace_file=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars_tmp.sh"
 
@@ -571,9 +535,9 @@ if /i "!replace_model!"=="dbserver" (
 
 ::::logserver 才需要拼数据库名并替换 CFG_MYSQL_DBNAME
 if /i "!replace_model!"=="logserver" (
-    set "replace_dbserver_db_name=logserver_!db_name!_!replace_server_id!"
+    set "replace_logserver_db_name=logserver_!db_name!_!replace_server_id!"
 
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '!replace_file!'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_DBNAME', '!replace_dbserver_db_name!'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '!replace_file!'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_DBNAME', '!replace_logserver_db_name!'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
     if errorlevel 1 (
         echo [错误] 替换数据库名失败: !replace_file!
         exit /b 1
@@ -592,19 +556,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('LISTENT_COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0 + $id * 1000)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('LISTENT_COMMON_PORT_' + $n, [string]($b + $id * 100 + $n)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换监听端口失败: !replace_file!
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $t = [int]%replace_type_no%; $n0 = [int]%server_type_total%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('CONNECT_COMMON_PORT_' + $n, [string]($b + $t + ($n - 1) * $n0 + $id * 1000 + 500)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('CONNECT_COMMON_PORT_' + $n, [string]($b + $id * 100 + $n + 500)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换连接端口失败: !replace_file!
     exit /b 1
 )
 
-echo "[端口] !replace_model! 已生成 !replace_file!，基准端口=!replace_base_port! 服务器类型序号=!replace_type_no! 服务器类型总数=!server_type_total! 渠道名=!replace_plat_name!"
+echo "[端口] !replace_model! 已生成 !replace_file!，基准端口=!replace_base_port! 渠道名=!replace_plat_name!"
 exit /b 0
 
 ::::------------------------------------------------------------
