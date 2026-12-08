@@ -256,6 +256,9 @@ if errorlevel 1 exit /b 1
 
 call :to_wsl_path "!skynet_dir!"
 
+call :mysql_check_args
+if errorlevel 1 exit /b 1
+
 ::::没选 allserver 就只执行选中的那个类型
 if /i not "!server_model!"=="allserver" (
     call :prepare_launch_vars "!server_model!" "!game_base_port!" "!game_plat_name!" "!server_id!"
@@ -528,7 +531,7 @@ set "server_type_number=!get_type_var:]=!"
 exit /b 0
 
 ::::------------------------------------------------------------
-::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N 和 PLAT_NAME
+::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N / CFG_MYSQL_* 和 PLAT_NAME
 ::::  入参: %~1 服务器类型名、%~2 服务器类型序号、%~3 游戏基准端口、%~4 渠道名、%~5 服务器ID
 ::::  端口公式: LISTENT_COMMON_PORT_N = 游戏基准端口 + 服务器类型序号 + (端口类型-1) * 服务器类型总数 + 1000 * 服务器ID
 ::::           CONNECT_COMMON_PORT_N = LISTENT_COMMON_PORT_N + 500
@@ -558,6 +561,12 @@ if errorlevel 1 (
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('PLAT_NAME', '%replace_plat_name%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换渠道名失败: !replace_file!
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_HOST', '%mysql_hostname%').Replace('CFG_MYSQL_PORT', '%mysql_port%').Replace('CFG_MYSQL_USER', '%mysql_username%').Replace('CFG_MYSQL_PASSWORD', '%mysql_password%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [错误] 替换MySQL配置失败: !replace_file!
     exit /b 1
 )
 
