@@ -256,7 +256,7 @@ if errorlevel 1 exit /b 1
 
 ::::没选 allserver 就只执行选中的那个类型
 if /i not "!server_model!"=="allserver" (
-    call :prepare_launch_vars "!server_model!" "!game_base_port!" "!game_plat_name!" "!server_id!"
+    call :replace_launch_vars "!server_model!" "!game_base_port!" "!game_plat_name!" "!server_id!"
     if errorlevel 1 exit /b 1
     echo "[操作] 开服 服务器类型: !server_model!"
     set "ssh_commond=cd '!wsl_path!' && sudo ./server_tool.sh -o start -m !server_model! -n !db_name! -s !server_id!"
@@ -267,7 +267,7 @@ if /i not "!server_model!"=="allserver" (
 set "model_array_prefix=!server_group!_server_model_array"
 for /f "tokens=1,* delims==" %%a in ('set !model_array_prefix![') do (
     if /i not "%%b"=="allserver" (
-        call :prepare_launch_vars "%%b" "!game_base_port!" "!game_plat_name!" "!server_id!"
+        call :replace_launch_vars "%%b" "!game_base_port!" "!game_plat_name!" "!server_id!"
         if errorlevel 1 exit /b !errorlevel!
         echo "[操作] 开服 服务器类型: %%b"
         set "ssh_commond=cd '!wsl_path!' && sudo ./server_tool.sh -o start -m %%b -n !db_name! -s !server_id!"
@@ -481,19 +481,6 @@ for %%d in (a b c d e f g h i j k l m n o p q r s t u v w x y z) do (
 set "to_wsl_rest=!to_wsl_rest:\=/!"
 set "wsl_path=/mnt/!to_wsl_drive!!to_wsl_rest!"
 exit /b 0
-
-::::------------------------------------------------------------
-::::开服前准备：把 <服务器类型>_config_vars.sh 里的 LISTENT_COMMON_PORT_N 按公式替换成算出的端口，并把 PLAT_NAME 替换成渠道名
-::::  入参: %~1 服务器类型名（如 dbserver）、%~2 游戏基准端口、%~3 渠道名、%~4 服务器ID
-::::------------------------------------------------------------
-:prepare_launch_vars
-set "prepare_model=%~1"
-set "prepare_base_port=%~2"
-set "prepare_plat_name=%~3"
-set "prepare_server_id=%~4"
-
-call :replace_launch_vars "!prepare_model!" "!prepare_base_port!" "!prepare_plat_name!" "!prepare_server_id!"
-exit /b !errorlevel!
 
 ::::------------------------------------------------------------
 ::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N / CFG_MYSQL_* 和 PLAT_NAME
