@@ -549,7 +549,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('CONNECT_COMMON_PORT_' + $n, [string]($b + $id * 100 + $n + 500)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('CONNECT_COMMON_PORT_' + $n, [string]($b + $id * 100 + $n)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [´íÎó] Ìæ»»Á¬½Ó¶Ë¿ÚÊ§°Ü: !replace_file!
     exit /b 1
