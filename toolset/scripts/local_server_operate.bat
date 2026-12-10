@@ -486,7 +486,7 @@ exit /b 0
 ::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N / CFG_MYSQL_* 和 PLAT_NAME
 ::::  入参: %~1 服务器类型名、%~2 游戏基准端口、%~3 渠道名、%~4 服务器ID
 ::::  端口公式: LISTENT_COMMON_PORT_N = 游戏基准端口 + 100 * 服务器ID + N
-::::           CONNECT_COMMON_PORT_N = LISTENT_COMMON_PORT_N + 500
+::::           CONNECT_COMMON_PORT_N = 游戏基准端口 + 100 * 服务器ID + N
 ::::  复制源(不动): !skynet_dir!\ikun\launchconfig\<服务器类型名>_config_vars.sh
 ::::  复制出:      !skynet_dir!\ikun\launchconfig\<服务器类型名>_<服务器名>_s<服ID>.txt（按类型+服务器名+服ID拼）
 ::::------------------------------------------------------------
@@ -495,7 +495,7 @@ set "replace_model=%~1"
 set "replace_base_port=%~2"
 set "replace_plat_name=%~3"
 set "replace_server_id=%~4"
-set "replace_source=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars.sh"
+set "replace_source=!skynet_dir!\ikun\launchconfig\templateconfig\!replace_model!_config_vars.sh"
 set "replace_file=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars_tmp.sh"
 
 if not exist "!replace_source!" (
@@ -543,13 +543,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('LISTENT_COMMON_PORT_' + $n, [string]($b + $id * 100 + $n)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, 'LISTENT_COMMON_PORT_(\d+)', { param($m) [string]($b + $id * 100 + [int]$m.Groups[1].Value) }); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换监听端口失败: !replace_file!
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); for ($n = 20; $n -ge 1; $n--) { $s = $s.Replace('CONNECT_COMMON_PORT_' + $n, [string]($b + $id * 100 + $n)) }; [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, 'CONNECT_COMMON_PORT_(\d+)', { param($m) [string]($b + $id * 100 + [int]$m.Groups[1].Value) }); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
 if errorlevel 1 (
     echo [错误] 替换连接端口失败: !replace_file!
     exit /b 1
