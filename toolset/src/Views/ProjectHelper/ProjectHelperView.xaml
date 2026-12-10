@@ -14,8 +14,14 @@
             <!-- ===== 协议导出 ===== -->
             <viewsHelper:ExportProtocolView DataContext="{Binding ProtocolExport}" />
 
+            <!-- ===== 通用工具 ===== -->
+            <viewsHelper:GeneralToolsView DataContext="{Binding GeneralTools}" />
+
             <!-- ===== 本地服管理 ===== -->
-            <viewsHelper:LocalServerManagementView DataContext="{Binding LocalServerManagement}" />
+            <viewsHelper:ServerLocalManagementView DataContext="{Binding ServerLocalManagement}" />
+
+            <!-- ===== 远程服管理 ===== -->
+            <viewsHelper:ServerRemoteManagementView DataContext="{Binding ServerRemoteManagement}" />
 
         </StackPanel>
     </ScrollViewer>

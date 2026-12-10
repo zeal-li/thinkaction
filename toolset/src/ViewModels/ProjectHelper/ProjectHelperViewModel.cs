@@ -19,8 +19,14 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// <summary>「协议导出」卡片。</summary>
         public ExportProtocolViewModel ProtocolExport { get; } = new ExportProtocolViewModel();
 
-        /// <summary>「本地服管理」卡片（功能待定）。</summary>
-        public LocalServerManagementViewModel LocalServerManagement { get; } = new LocalServerManagementViewModel();
+        /// <summary>「通用工具」卡片。</summary>
+        public GeneralToolsViewModel GeneralTools { get; } = new GeneralToolsViewModel();
+
+        /// <summary>「本地服管理」卡片。</summary>
+        public ServerLocalManagementViewModel ServerLocalManagement { get; } = new ServerLocalManagementViewModel();
+
+        /// <summary>「远程服管理」卡片。</summary>
+        public ServerRemoteManagementViewModel ServerRemoteManagement { get; } = new ServerRemoteManagementViewModel();
 
         /// <summary>
         /// 顶部选中项目变化后，让各卡片按新项目的配置重新加载。
@@ -30,7 +36,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         {
             ConfigExport.ReloadForCurrentProject();
             ProtocolExport.ReloadForCurrentProject();
-            LocalServerManagement.ReloadForCurrentProject();
+            ServerLocalManagement.ReloadForCurrentProject();
         }
     }
 }

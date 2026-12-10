@@ -14,7 +14,7 @@ namespace ToolSet.ViewModels.ProjectHelper
     /// 服配置持久化在 config/config.json 的「项目辅助/{项目名}/本地服管理」分组下，
     /// 修改后可取消（恢复为配置值）或确认（写回配置）。
     /// </summary>
-    public sealed class LocalServerManagementViewModel : ViewModelBase
+    public sealed class ServerLocalManagementViewModel : ViewModelBase
     {
         /// <summary>本卡片在项目分组下的名称。</summary>
         private const string CardSection = "本地服管理";
@@ -38,12 +38,12 @@ namespace ToolSet.ViewModels.ProjectHelper
         private bool _hasPendingChanges;
         private bool _isLoading;
 
-        public LocalServerManagementViewModel()
+        public ServerLocalManagementViewModel()
             : this(AppConfig.Current, AppScripts.Current)
         {
         }
 
-        public LocalServerManagementViewModel(IConfigService config, IScriptExecutor scripts)
+        public ServerLocalManagementViewModel(IConfigService config, IScriptExecutor scripts)
         {
             _config = config;
             _scripts = scripts;
