@@ -15,9 +15,11 @@
                     Background="{StaticResource LineBrush}"
                     Margin="0,0,0,12" />
 
-            <TextBlock Text="功能待定"
-                       FontSize="12"
-                       Foreground="{StaticResource TextSecondaryBrush}" />
+            <Button Content="telnet调试"
+                    Style="{StaticResource ActionButton}"
+                    HorizontalAlignment="Left"
+                    MinWidth="88"
+                    Command="{Binding TelnetDebugCommand}" />
         </StackPanel>
     </Border>
 </UserControl>
