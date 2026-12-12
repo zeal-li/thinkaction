@@ -15,9 +15,146 @@
                     Background="{StaticResource LineBrush}"
                     Margin="0,0,0,12" />
 
-            <TextBlock Text="功能待定"
-                       FontSize="12"
-                       Foreground="{StaticResource TextSecondaryBrush}" />
+            <!-- 服配置（仅布局，功能待定） -->
+            <TextBlock Text="服配置"
+                       Style="{StaticResource SectionTitleText}" />
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           Grid.Column="0"
+                           Text="游戏数据库"
+                           Style="{StaticResource FieldLabelText}" />
+                <TextBox Grid.Row="0"
+                         Grid.Column="1"
+                         Width="160"
+                         Margin="0,0,20,8"
+                         Style="{StaticResource AppTextBox}" />
+
+                <TextBlock Grid.Row="0"
+                           Grid.Column="2"
+                           Text="渠道名"
+                           Style="{StaticResource FieldLabelText}" />
+                <TextBox Grid.Row="0"
+                         Grid.Column="3"
+                         Width="160"
+                         Margin="0,0,0,8"
+                         Style="{StaticResource AppTextBox}" />
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="0"
+                           Text="游戏基准端口"
+                           Style="{StaticResource FieldLabelText}" />
+                <TextBox Grid.Row="1"
+                         Grid.Column="1"
+                         Width="160"
+                         Margin="0,0,20,0"
+                         Style="{StaticResource AppTextBox}" />
+
+                <TextBlock Grid.Row="1"
+                           Grid.Column="2"
+                           Text="日志服端口"
+                           Style="{StaticResource FieldLabelText}" />
+                <TextBox Grid.Row="1"
+                         Grid.Column="3"
+                         Width="160"
+                         Style="{StaticResource AppTextBox}" />
+            </Grid>
+
+            <Border Height="1"
+                    Background="{StaticResource LineBrush}"
+                    Margin="0,0,0,12" />
+
+            <!-- 数据库操作（仅布局，功能待定） -->
+            <TextBlock Text="数据库"
+                       Style="{StaticResource SectionTitleText}" />
+            <StackPanel Orientation="Horizontal"
+                        Margin="0,0,0,10">
+                <Button Content="查询"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64" />
+                <Button Content="创建"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="删除"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="清档"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="更新"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="导出def"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="导出结构"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="导出数据"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="导入数据"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+            </StackPanel>
+
+            <Border Height="1"
+                    Background="{StaticResource LineBrush}"
+                    Margin="0,0,0,12" />
+
+            <!-- 服务器（仅布局，功能待定） -->
+            <TextBlock Text="服务器"
+                       Style="{StaticResource SectionTitleText}" />
+            <StackPanel Orientation="Horizontal"
+                        Margin="0,0,0,10">
+                <Button Content="编译"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64" />
+                <Button Content="重编"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="清理"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="发布"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal">
+                <Button Content="开服"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64" />
+                <Button Content="关服"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+                <Button Content="查看"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0" />
+            </StackPanel>
         </StackPanel>
     </Border>
 </UserControl>
