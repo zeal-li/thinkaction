@@ -509,6 +509,30 @@ if errorlevel 1 (
     exit /b 1
 )
 
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('PLAT_NAME', '%replace_plat_name%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [´íÎó] Ìæ»»ÇþµÀÃûÊ§°Ü: !replace_file!
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, 'LISTENT_COMMON_PORT_(\d+)', { param($m) [string]($b + $id * 100 + [int]$m.Groups[1].Value) }); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [´íÎó] Ìæ»»¼àÌý¶Ë¿ÚÊ§°Ü: !replace_file!
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, 'CONNECT_COMMON_PORT_(\d+)', { param($m) [string]($b + $id * 100 + [int]$m.Groups[1].Value) }); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [´íÎó] Ìæ»»Á¬½Ó¶Ë¿ÚÊ§°Ü: !replace_file!
+    exit /b 1
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_HOST', '%mysql_hostname%').Replace('CFG_MYSQL_PORT', '%mysql_port%').Replace('CFG_MYSQL_USER', '%mysql_username%').Replace('CFG_MYSQL_PASSWORD', '%mysql_password%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+if errorlevel 1 (
+    echo [´íÎó] Ìæ»»MySQLÅäÖÃÊ§°Ü: !replace_file!
+    exit /b 1
+)
+
 ::::dbserver ²ÅÐèÒªÆ´Êý¾Ý¿âÃû²¢Ìæ»» CFG_MYSQL_DBNAME
 if /i "!replace_model!"=="dbserver" (
     set "replace_dbserver_db_name=dbserver_!db_name!_!replace_server_id!"
@@ -529,30 +553,6 @@ if /i "!replace_model!"=="logserver" (
         echo [´íÎó] Ìæ»»Êý¾Ý¿âÃûÊ§°Ü: !replace_file!
         exit /b 1
     )
-)
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('PLAT_NAME', '%replace_plat_name%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
-if errorlevel 1 (
-    echo [´íÎó] Ìæ»»ÇþµÀÃûÊ§°Ü: !replace_file!
-    exit /b 1
-)
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $s = [IO.File]::ReadAllText($p); $s = $s.Replace('CFG_MYSQL_HOST', '%mysql_hostname%').Replace('CFG_MYSQL_PORT', '%mysql_port%').Replace('CFG_MYSQL_USER', '%mysql_username%').Replace('CFG_MYSQL_PASSWORD', '%mysql_password%'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
-if errorlevel 1 (
-    echo [´íÎó] Ìæ»»MySQLÅäÖÃÊ§°Ü: !replace_file!
-    exit /b 1
-)
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, 'LISTENT_COMMON_PORT_(\d+)', { param($m) [string]($b + $id * 100 + [int]$m.Groups[1].Value) }); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
-if errorlevel 1 (
-    echo [´íÎó] Ìæ»»¼àÌý¶Ë¿ÚÊ§°Ü: !replace_file!
-    exit /b 1
-)
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '%replace_file%'; $b = [int]%replace_base_port%; $id = [int]%replace_server_id%; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, 'CONNECT_COMMON_PORT_(\d+)', { param($m) [string]($b + $id * 100 + [int]$m.Groups[1].Value) }); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
-if errorlevel 1 (
-    echo [´íÎó] Ìæ»»Á¬½Ó¶Ë¿ÚÊ§°Ü: !replace_file!
-    exit /b 1
 )
 
 echo "[¶Ë¿Ú] !replace_model! ÒÑÉú³É !replace_file!£¬»ù×¼¶Ë¿Ú=!replace_base_port! ÇþµÀÃû=!replace_plat_name!"
