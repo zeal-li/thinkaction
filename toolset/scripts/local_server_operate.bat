@@ -4,13 +4,14 @@ setlocal enabledelayedexpansion
 ::::统一切到 936 代码页，保证本脚本（GBK）里的中文正常显示
 chcp 936 >nul
 
-::::用法: local_server_operate.bat <功能名> <项目目录> [服务器名/数据库名] [游戏基准端口] [渠道名]
+::::用法: local_server_operate.bat <功能名> <项目目录> [服务器名/数据库名] [游戏基准端口] [渠道名] [日志服端口]
 ::::功能名: build（编译）/ rebuild（重编）/ clean（清理）/ release（发布）
 ::::        start（开服）/ stop（关服）/ status（查看）
 ::::项目目录 = 检出根目录\项目名，由调用方传进来，脚本里不写死项目路径
 ::::第3参数：start / stop / status 时是服务器名（server_tool.sh 的 -n），数据库操作时是库名中间段
 ::::第4参数：start 时是「游戏基准端口」，端口公式的基准值，由界面「本地服管理」传入
 ::::第5参数：start 时是「渠道名」，替换启服配置里的 PLAT_NAME 占位符，由界面「本地服管理」传入
+::::第6参数：start 时是「日志服端口」，有值时强制改写 gameserver 的 CONNECT_LOGSERVER_PORT 和 logserver 的 GAMESERVER_WATCHDOG_PORT 的赋值
 ::::服务器类型（-m）和服ID（-s）都不走参数，start / stop / status 时由脚本在控制台里让玩家选
 ::::服务器类型选 allserver 时，脚本遍历所选分组（游戏服/公共服）已定义的类型逐个执行
 :::::------------------------------------------------------------
@@ -29,6 +30,7 @@ set "project_dir=%~2"
 set "db_name=%~3"
 set "game_base_port=%~4"
 set "game_plat_name=%~5"
+set "log_server_port=%~6"
 
 ::::服务器类型分两组（游戏服 game_server_model_array / 公共服 global_server_model_array），start / stop / status 执行时由玩家按序号选择
 ::::加减服务器类型只改这里，start / stop / status 会自动遍历；值必须和 server_tool.sh 的 -m 取值一致
@@ -483,8 +485,9 @@ set "wsl_path=/mnt/!to_wsl_drive!!to_wsl_rest!"
 exit /b 0
 
 ::::------------------------------------------------------------
-::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N / CFG_MYSQL_* 和 PLAT_NAME
-::::  入参: %~1 服务器类型名、%~2 游戏基准端口、%~3 渠道名、%~4 服务器ID
+::::公共接口：把 <服务器类型>_config_vars.sh 复制成 <类型>_<服务器名>_s<服ID>.txt，再替换副本里的 LISTENT_COMMON_PORT_N / CONNECT_COMMON_PORT_N / CFG_MYSQL_* / CFG_MYSQL_DBNAME 和 PLAT_NAME
+::::  界面配了日志服端口时，再强制改写 gameserver 的 CONNECT_LOGSERVER_PORT 和 logserver 的 GAMESERVER_WATCHDOG_PORT 的赋值
+::::  入参: %~1 服务器类型名、%~2 游戏基准端口、%~3 渠道名、%~4 服务器ID；日志服端口走全局 log_server_port
 ::::  端口公式: LISTENT_COMMON_PORT_N = 游戏基准端口 + 100 * 服务器ID + N
 ::::           CONNECT_COMMON_PORT_N = 游戏基准端口 + 100 * 服务器ID + N
 ::::  复制源(不动): !skynet_dir!\ikun\launchconfig\<服务器类型名>_config_vars.sh
@@ -552,6 +555,24 @@ if /i "!replace_model!"=="logserver" (
     if errorlevel 1 (
         echo [错误] 替换数据库名失败: !replace_file!
         exit /b 1
+    )
+)
+
+::::界面配了日志服端口时，按服务器类型强制改写对应变量的赋值
+if not "!log_server_port!"=="" (
+    if /i "!replace_model!"=="gameserver" (
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '!replace_file!'; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, '(?m)\bexport\s+CONNECT_LOGSERVER_PORT\s*=.*', 'export CONNECT_LOGSERVER_PORT=!log_server_port!'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+        if errorlevel 1 (
+            echo [错误] 替换日志服端口失败: !replace_file!
+            exit /b 1
+        )
+    )
+    if /i "!replace_model!"=="logserver" (
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $p = '!replace_file!'; $s = [IO.File]::ReadAllText($p); $s = [regex]::Replace($s, '(?m)\bexport\s+GAMESERVER_WATCHDOG_PORT\s*=.*', 'export GAMESERVER_WATCHDOG_PORT=!log_server_port!'); [IO.File]::WriteAllText($p, $s, [System.Text.UTF8Encoding]::new($false))"
+        if errorlevel 1 (
+            echo [错误] 替换日志服端口失败: !replace_file!
+            exit /b 1
+        )
     )
 )
 
