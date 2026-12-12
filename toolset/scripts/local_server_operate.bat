@@ -437,7 +437,7 @@ exit /b 0
 
 ::::------------------------------------------------------------
 ::::公共接口：校验项目目录并定位「发布」目录里的 server_tool.sh，start / stop / status 用
-::::  目标目录: !project_dir!\common\release\ubuntu
+::::  目标目录: !project_dir!\common\release
 ::::  入参: 无，直接读全局变量 project_dir（由调用方传入的第 2 个参数）
 ::::  出参: 变量 skynet_dir，如 C:\data\ikun_01_cn\common\release\ubuntu
 ::::  失败: 打印错误并 exit /b 1，调用方接 if errorlevel 1 exit /b 1
@@ -450,7 +450,7 @@ if "!project_dir!"=="" (
     exit /b 1
 )
 
-set "skynet_dir=!project_dir!\common\server"
+set "skynet_dir=!project_dir!\common\release"
 if not exist "!skynet_dir!\server_tool.sh" (
     echo [错误] 未找到 server_tool.sh: !skynet_dir!\server_tool.sh
     exit /b 1
@@ -580,11 +580,11 @@ echo "[端口] !replace_model! 已生成 !replace_file!，基准端口=!replace_base_port!
 exit /b 0
 
 ::::------------------------------------------------------------
-::::发布成功后打开 TortoiseSVN 提交界面，提交「项目目录\common\release\ubuntu」
+::::发布成功后打开 TortoiseSVN 提交界面，提交「项目目录\common\release
 ::::TortoiseProc.exe 优先用 PATH 里的，没有就按默认安装目录找（跟 svn_operate.bat 一致）
 ::::------------------------------------------------------------
 :open_svn_commit
-set "release_dir=!project_dir!\common\server"
+set "release_dir=!project_dir!\common\release"
 set "tortoise_proc=TortoiseProc.exe"
 where TortoiseProc.exe >nul 2>nul || set "tortoise_proc=%ProgramFiles%\TortoiseSVN\bin\TortoiseProc.exe"
 
