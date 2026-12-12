@@ -450,7 +450,7 @@ if "!project_dir!"=="" (
     exit /b 1
 )
 
-set "skynet_dir=!project_dir!\common\release\ubuntu"
+set "skynet_dir=!project_dir!\common\server"
 if not exist "!skynet_dir!\server_tool.sh" (
     echo [错误] 未找到 server_tool.sh: !skynet_dir!\server_tool.sh
     exit /b 1
@@ -584,7 +584,7 @@ exit /b 0
 ::::TortoiseProc.exe 优先用 PATH 里的，没有就按默认安装目录找（跟 svn_operate.bat 一致）
 ::::------------------------------------------------------------
 :open_svn_commit
-set "release_dir=!project_dir!\common\release\ubuntu"
+set "release_dir=!project_dir!\common\server"
 set "tortoise_proc=TortoiseProc.exe"
 where TortoiseProc.exe >nul 2>nul || set "tortoise_proc=%ProgramFiles%\TortoiseSVN\bin\TortoiseProc.exe"
 
