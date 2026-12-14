@@ -14,7 +14,7 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
         {
             Wsl = new SSHConfigViewModel(AppConfig.Current, AppScripts.Current, "环境部署/WSL_SSH_配置", "sshcall_wsl.bat");
             CentOS = new SSHConfigViewModel(AppConfig.Current, AppScripts.Current, "环境部署/Centos_SSH_配置", "sshcall_centos.bat");
-            RemoteMySql = new RemoteMySqlConfigViewModel(AppConfig.Current, "环境部署/Remote_MySql_配置");
+            RemoteMySql = new RemoteMySqlConfigViewModel(AppConfig.Current, AppScripts.Current, "环境部署/Remote_MySql_配置");
         }
 
         public SSHConfigViewModel Wsl { get; }

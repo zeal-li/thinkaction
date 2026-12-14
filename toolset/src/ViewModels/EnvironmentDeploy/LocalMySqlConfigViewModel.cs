@@ -60,6 +60,7 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
             CancelEditCommand = new RelayCommand(CancelEdit);
             ConfirmEditCommand = new RelayCommand(ConfirmEdit);
             BrowseDirPathCommand = new RelayCommand(BrowseDirPath);
+            TestConnectionCommand = new RelayCommand(TestConnection);
             ConfigureServiceCommand = new RelayCommand(ConfigureService);
             RegisterServiceCommand = new RelayCommand(RegisterService);
             RemoveServiceCommand = new RelayCommand(RemoveService);
@@ -75,6 +76,9 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
 
         /// <summary>浏览选择 MySQL 所在目录。</summary>
         public ICommand BrowseDirPathCommand { get; }
+
+        /// <summary>测试连接：调用 local_mysql_operate.bat db_test，用配置里的连接信息连 MySQL。</summary>
+        public ICommand TestConnectionCommand { get; }
 
         /// <summary>配置服务：调用 local_mysql_operate.bat config，把 my.ini 拷到 dirpath。</summary>
         public ICommand ConfigureServiceCommand { get; }
@@ -218,6 +222,8 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
             return dialog.ShowDialog() == true ? dialog.FolderName : currentDir;
         }
 
+        private void TestConnection() => RunMysqlAction("db_test");
+
         private void ConfigureService() => RunMysqlAction("config");
 
         private void RegisterService() => RunMysqlAction("register");
@@ -229,7 +235,7 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
         private void StopService() => RunMysqlAction("stop");
 
         /// <summary>
-        /// 所有服务操作都走 local_mysql_operate.bat，脚本自己读 config.json 取 servicename / dirpath，
+        /// 所有 MySQL 操作都走 local_mysql_operate.bat，脚本自己读 config.json 取配置，
         /// 界面上的改动没确认时配置里还是旧值，这里只提示、不执行。
         /// </summary>
         private void RunMysqlAction(string action)

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Input;
 using ToolSet.Infrastructure;
 using ToolSet.Infrastructure.Configuration;
+using ToolSet.Infrastructure.Scripts;
 
 namespace ToolSet.ViewModels.EnvironmentDeploy
 {
@@ -17,6 +19,7 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
         private const string PasswordKey = "password";
 
         private readonly IConfigService _config;
+        private readonly IScriptExecutor _scripts;
         private readonly string _sectionPath;
         private readonly Dictionary<string, string> _savedValues = new Dictionary<string, string>();
 
@@ -28,10 +31,12 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
         private bool _isLoading;
 
         /// <param name="config">配置读写接口。</param>
+        /// <param name="scripts">脚本执行器，用于调用 remote_server_operate.bat 测试连接。</param>
         /// <param name="sectionPath">本配置的分组，如 <c>环境部署/Remote_MySql_配置</c>。</param>
-        public RemoteMySqlConfigViewModel(IConfigService config, string sectionPath)
+        public RemoteMySqlConfigViewModel(IConfigService config, IScriptExecutor scripts, string sectionPath)
         {
             _config = config;
+            _scripts = scripts;
             _sectionPath = sectionPath;
 
             if (!_config.Contains(_sectionPath))
@@ -47,7 +52,7 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
 
             CancelEditCommand = new RelayCommand(CancelEdit);
             ConfirmEditCommand = new RelayCommand(ConfirmEdit);
-            TestConnectionCommand = new RelayCommand(() => { });
+            TestConnectionCommand = new RelayCommand(TestConnection);
 
             LoadFromConfig();
         }
@@ -138,6 +143,36 @@ namespace ToolSet.ViewModels.EnvironmentDeploy
             });
 
             MarkAsSaved();
+        }
+
+        /// <summary>调 remote_server_operate.bat 测试远程 MySQL 连接。</summary>
+        private void TestConnection()
+        {
+            if (!CheckConfigConfirmed())
+            {
+                return;
+            }
+
+            _scripts.RunInConsole(AppScripts.GetScriptPath("remote_server_operate.bat"), "db_test");
+        }
+
+        /// <summary>
+        /// 脚本读的是配置文件，界面上的改动没确认时不能执行，
+        /// 否则测的是旧配置，这里只提示，不替用户落盘。
+        /// </summary>
+        private bool CheckConfigConfirmed()
+        {
+            if (!HasPendingChanges)
+            {
+                return true;
+            }
+
+            MessageBox.Show(
+                "当前配置还未确认，请先点「确认」保存后再测试连接。",
+                "提示",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return false;
         }
 
         private void MarkAsSaved()
