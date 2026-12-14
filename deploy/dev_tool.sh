@@ -51,54 +51,6 @@ function print_help
 EOF
 }
 
-#skynet编译
-function operate_skynet_build
-{
-    :
-}
-
-#skynet清理重编
-function operate_skynet_rebuild
-{
-    :
-}
-
-#skynet清理
-function operate_skynet_clean
-{
-    :
-}
-
-#发版服务器
-function operate_server_release
-{
-    :
-}
-
-#启动服务器
-function operate_server_start
-{
-    :
-}
-
-#关闭服务器
-function operate_server_stop
-{
-    :
-}
-
-#查看服务器状态
-function operate_server_status
-{
-    :
-}
-
-#追踪服务器日志
-function operate_server_tail
-{
-    :
-}
-
 #参数
 server_operate=''
 server_model=''
@@ -127,13 +79,5 @@ if [[ -n "${server_id}" && ! "${server_id}" =~ ^[0-9]+$ ]]; then
 fi
 
 case "${server_operate}" in
-    build)   operate_skynet_build ;;
-    rebuild) operate_skynet_rebuild ;;
-    clean)   operate_skynet_clean ;;
-    release) operate_server_release ;;
-    start)   operate_server_start ;;
-    stop)    operate_server_stop ;;
-    status)  operate_server_status ;;
-    tail)    operate_server_tail ;;
     *)       print_help; exit 2 ;;
 esac
