@@ -37,6 +37,7 @@ namespace ToolSet.ViewModels.ProjectHelper
             ConfigExport.ReloadForCurrentProject();
             ProtocolExport.ReloadForCurrentProject();
             ServerLocalManagement.ReloadForCurrentProject();
+            ServerRemoteManagement.ReloadForCurrentProject();
         }
     }
 }
