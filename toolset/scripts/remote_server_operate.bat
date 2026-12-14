@@ -58,25 +58,40 @@ exit /b 0
 ::::------------------------------------------------------------
 :load_mysql_config
 set "config_path=%~dp0..\config\config.json"
-set "config_tmp=%~dp0tmp\remote_server_config_tmp.txt"
+set "remote_mysql_tmp=%~dp0tmp\remote_server_remote_mysql_config_tmp.txt"
+set "local_mysql_tmp=%~dp0tmp\remote_server_local_mysql_config_tmp.txt"
 if not exist "%~dp0tmp" mkdir "%~dp0tmp"
-if exist "%config_tmp%" del /q "%config_tmp%" >nul 2>nul
+if exist "%remote_mysql_tmp%" del /q "%remote_mysql_tmp%" >nul 2>nul
+if exist "%local_mysql_tmp%" del /q "%local_mysql_tmp%" >nul 2>nul
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $j = ConvertFrom-Json (Get-Content -Raw -LiteralPath '%config_path%' -Encoding UTF8); $r = $j.'环境部署'.'Remote_MySql_配置'; $l = $j.'环境部署'.'Local_MySql_配置'; 'hostname=' + $r.hostname; 'port=' + $r.port; 'username=' + $r.username; 'password=' + $r.password; 'dirpath=' + $l.dirpath" > "%config_tmp%"
+::::读取 Remote_MySql_配置
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $j = ConvertFrom-Json (Get-Content -Raw -LiteralPath '%config_path%' -Encoding UTF8); $r = $j.'环境部署'.'Remote_MySql_配置'; 'hostname=' + $r.hostname; 'port=' + $r.port; 'username=' + $r.username; 'password=' + $r.password" > "%remote_mysql_tmp%"
 if errorlevel 1 (
-    for %%i in ("%config_path%") do echo [错误] 读取配置失败，请检查 %%~fi 是否为合法 JSON
-    del /q "%config_tmp%" >nul 2>nul
+    for %%i in ("%config_path%") do echo [错误] 读取 Remote_MySql_配置失败，请检查 %%~fi 是否为合法 JSON
+    del /q "%remote_mysql_tmp%" >nul 2>nul
     exit /b 1
 )
 
-for /f "usebackq tokens=1,* delims==" %%a in ("%config_tmp%") do (
+for /f "usebackq tokens=1,* delims==" %%a in ("%remote_mysql_tmp%") do (
     if /i "%%a"=="hostname" set "mysql_hostname=%%b"
     if /i "%%a"=="port" set "mysql_port=%%b"
     if /i "%%a"=="username" set "mysql_username=%%b"
     if /i "%%a"=="password" set "mysql_password=%%b"
+)
+del /q "%remote_mysql_tmp%" >nul 2>nul
+
+::::读取 Local_MySql_配置
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $j = ConvertFrom-Json (Get-Content -Raw -LiteralPath '%config_path%' -Encoding UTF8); $l = $j.'环境部署'.'Local_MySql_配置'; 'dirpath=' + $l.dirpath" > "%local_mysql_tmp%"
+if errorlevel 1 (
+    for %%i in ("%config_path%") do echo [错误] 读取 Local_MySql_配置失败，请检查 %%~fi 是否为合法 JSON
+    del /q "%local_mysql_tmp%" >nul 2>nul
+    exit /b 1
+)
+
+for /f "usebackq tokens=1,* delims==" %%a in ("%local_mysql_tmp%") do (
     if /i "%%a"=="dirpath" set "mysql_dirpath=%%b"
 )
-del /q "%config_tmp%" >nul 2>nul
+del /q "%local_mysql_tmp%" >nul 2>nul
 
 set "mysql_exe=!mysql_dirpath!\bin\mysql.exe"
 if not exist "!mysql_exe!" (

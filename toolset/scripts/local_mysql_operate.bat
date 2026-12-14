@@ -21,11 +21,6 @@ if /i "!action!"=="config" (
     goto :finish
 )
 
-if /i "!action!"=="db_test" (
-    call :db_test
-    goto :finish
-)
-
 if /i "!action!"=="register" (
     call :register_service
     goto :finish
@@ -46,6 +41,11 @@ if /i "!action!"=="stop" (
     goto :finish
 )
 
+if /i "!action!"=="db_test" (
+    call :db_test
+    goto :finish
+)
+
 echo [错误] 未定义的功能: !action!
 call :print_usage
 exit /b 1
@@ -63,11 +63,11 @@ exit /b !opt_result!
 echo 用法: %~nx0 ^<功能名^>
 echo 可用功能:
 echo   config   - 配置服务（拷 envconf\mysql\my.ini 到 dirpath 并替换 CFG_BASE_DIR / CFG_DATA_DIR / CFG_PORT）
-echo   db_test  - 测试连接（用 Local_MySql_配置 的 hostname / port / username / password 执行 SELECT VERSION^()）
 echo   register - 注册服务（install 后自动启动，首次注册会初始化 data 目录、root 密码设成 123456，并按配置的 username/password 加一个权限等同 root 的用户；需先执行 config）
 echo   remove   - 移除服务（运行中先 net stop ^<servicename^>，再 sc delete，不删数据目录）
 echo   start    - 启动服务（net start ^<servicename^>）
 echo   stop     - 停止服务（net stop ^<servicename^>）
+echo   db_test  - 测试连接（用 Local_MySql_配置 的 hostname / port / username / password 执行 SELECT VERSION^()）
 exit /b 0
 
 ::::------------------------------------------------------------
@@ -147,54 +147,6 @@ if not exist "!output_ini!" (
 )
 
 echo "[配置服务] 完成"
-exit /b 0
-
-::::------------------------------------------------------------
-::::db_test：用配置里的 hostname / port / username / password 测试本地 MySQL 连接
-::::  mysql.exe 取 dirpath\bin\mysql.exe，执行 SELECT VERSION() 验证
-::::------------------------------------------------------------
-:db_test
-call :load_config
-if errorlevel 1 exit /b 1
-
-if "!mysql_dirpath!"=="" (
-    echo [错误] 未配置 dirpath，请在界面「环境部署 / Local_MySql_配置」填写并点确认
-    exit /b 1
-)
-
-if "!mysql_hostname!"=="" (
-    echo [错误] 未配置 hostname，请在界面「环境部署 / Local_MySql_配置」填写并点确认
-    exit /b 1
-)
-
-if "!mysql_port!"=="" (
-    echo [错误] 未配置 port，请在界面「环境部署 / Local_MySql_配置」填写并点确认
-    exit /b 1
-)
-
-if "!mysql_username!"=="" (
-    echo [错误] 未配置 username，请在界面「环境部署 / Local_MySql_配置」填写并点确认
-    exit /b 1
-)
-
-if "!mysql_password!"=="" (
-    echo [错误] 未配置 password，请在界面「环境部署 / Local_MySql_配置」填写并点确认
-    exit /b 1
-)
-
-set "mysql_exe=!mysql_dirpath!\bin\mysql.exe"
-if not exist "!mysql_exe!" (
-    echo [错误] 未找到 mysql.exe: !mysql_exe!
-    exit /b 1
-)
-
-echo [连接] !mysql_hostname!:!mysql_port! 用户 !mysql_username!
-"!mysql_exe!" -h!mysql_hostname! -P!mysql_port! -u!mysql_username! -p!mysql_password! --connect-timeout=5 -e "SELECT VERSION();"
-if errorlevel 1 (
-    echo [错误] 连接本地 MySQL 失败，检查服务是否启动、地址端口和账号密码
-    exit /b 1
-)
-echo [连接] 成功
 exit /b 0
 
 ::::------------------------------------------------------------
@@ -375,6 +327,54 @@ if errorlevel 1 (
 )
 
 echo "[停止服务] 完成"
+exit /b 0
+
+::::------------------------------------------------------------
+::::db_test：用配置里的 hostname / port / username / password 测试本地 MySQL 连接
+::::  mysql.exe 取 dirpath\bin\mysql.exe，执行 SELECT VERSION() 验证
+::::------------------------------------------------------------
+:db_test
+call :load_config
+if errorlevel 1 exit /b 1
+
+if "!mysql_dirpath!"=="" (
+    echo [错误] 未配置 dirpath，请在界面「环境部署 / Local_MySql_配置」填写并点确认
+    exit /b 1
+)
+
+if "!mysql_hostname!"=="" (
+    echo [错误] 未配置 hostname，请在界面「环境部署 / Local_MySql_配置」填写并点确认
+    exit /b 1
+)
+
+if "!mysql_port!"=="" (
+    echo [错误] 未配置 port，请在界面「环境部署 / Local_MySql_配置」填写并点确认
+    exit /b 1
+)
+
+if "!mysql_username!"=="" (
+    echo [错误] 未配置 username，请在界面「环境部署 / Local_MySql_配置」填写并点确认
+    exit /b 1
+)
+
+if "!mysql_password!"=="" (
+    echo [错误] 未配置 password，请在界面「环境部署 / Local_MySql_配置」填写并点确认
+    exit /b 1
+)
+
+set "mysql_exe=!mysql_dirpath!\bin\mysql.exe"
+if not exist "!mysql_exe!" (
+    echo [错误] 未找到 mysql.exe: !mysql_exe!
+    exit /b 1
+)
+
+echo [连接] !mysql_hostname!:!mysql_port! 用户 !mysql_username!
+"!mysql_exe!" -h!mysql_hostname! -P!mysql_port! -u!mysql_username! -p!mysql_password! --connect-timeout=5 -e "SELECT VERSION();"
+if errorlevel 1 (
+    echo [错误] 连接本地 MySQL 失败，检查服务是否启动、地址端口和账号密码
+    exit /b 1
+)
+echo [连接] 成功
 exit /b 0
 
 ::::------------------------------------------------------------
