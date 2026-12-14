@@ -29,7 +29,7 @@ if errorlevel 1 (
 for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%b"
 echo Branch: %BRANCH%
 echo.
-git status
+git status -- :/toolset
 
 echo.
 set "confirm="
@@ -41,11 +41,11 @@ if /i not "%confirm%"=="Y" (
 )
 
 echo.
-echo Adding changes...
-git add -A .
+echo Adding changes (toolset only)...
+git add -A -- :/toolset
 
 rem git diff --cached --quiet：退出码 0 表示没有暂存内容，1 表示有改动
-git diff --cached --quiet
+git diff --cached --quiet -- :/toolset
 if not errorlevel 1 (
     echo [ERROR] Nothing to commit, no staged changes.
     pause
@@ -54,7 +54,7 @@ if not errorlevel 1 (
 
 echo.
 echo Files to be committed:
-git diff --cached --name-only
+git diff --cached --name-only -- :/toolset
 
 echo.
 set "msg="
@@ -71,8 +71,8 @@ if not "%msg%"=="%msg:"=%" (
 )
 
 echo.
-echo Committing...
-git commit -m "%msg%"
+echo Committing (toolset only)...
+git commit -m "%msg%" -- :/toolset
 if errorlevel 1 (
     echo [ERROR] Commit failed, see the message above.
     pause
