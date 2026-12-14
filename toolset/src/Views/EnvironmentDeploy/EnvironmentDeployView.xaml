@@ -263,6 +263,73 @@
                 </StackPanel>
             </Border>
 
+            <!-- ===== Remote_MySql_配置 ===== -->
+            <Border Style="{StaticResource SectionCard}"
+                    HorizontalAlignment="Stretch"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Remote_MySql_配置"
+                               Style="{StaticResource CardTitleText}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MaxWidth="200" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MaxWidth="200" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="hostname" Style="{StaticResource FieldLabelText}" />
+                        <TextBox Grid.Row="0" Grid.Column="1"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding RemoteMySql.Hostname, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="port" Style="{StaticResource FieldLabelText}" Margin="24,0,10,8" />
+                        <TextBox Grid.Row="0" Grid.Column="3"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding RemoteMySql.Port, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Row="0" Grid.Column="4"
+                                Content="测试连接"
+                                Style="{StaticResource ActionButton}"
+                                MinWidth="76"
+                                Margin="8,0,0,8"
+                                Command="{Binding RemoteMySql.TestConnectionCommand}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="username" Style="{StaticResource FieldLabelText}" />
+                        <TextBox Grid.Row="1" Grid.Column="1"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding RemoteMySql.Username, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="password" Style="{StaticResource FieldLabelText}" Margin="24,0,10,8" />
+                        <TextBox Grid.Row="1" Grid.Column="3"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding RemoteMySql.Password, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="5"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,10,0,0"
+                                    Visibility="{Binding RemoteMySql.HasPendingChanges, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="取消"
+                                    Style="{StaticResource ActionButton}"
+                                    MinWidth="76"
+                                    Margin="0,0,8,0"
+                                    Command="{Binding RemoteMySql.CancelEditCommand}" />
+                            <Button Content="确认"
+                                    Style="{StaticResource ActionButton}"
+                                    MinWidth="76"
+                                    Command="{Binding RemoteMySql.ConfirmEditCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>
