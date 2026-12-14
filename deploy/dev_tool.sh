@@ -16,7 +16,7 @@ set -o nounset                              # Treat unset variables as an error
 function print_help
 {
     cat <<EOF
-服务器工具: 编译 / 发版 / 管理 skynet 服务器
+服务器工具: 编译 / 发版 / 管理 skynet 服务器 / 创建 block 用户
 
 用法: $0 -o <操作> [-m <服务器类型>] [-n <服务器名>] [-s <服务器ID>]
 
@@ -27,6 +27,7 @@ function print_help
     -s <ID>    服务器ID(正整数)
 
 操作类型(-o):
+    create_block 创建 block 用户并初始化 ssh
     build    skynet 编译
     rebuild  skynet 清理并重新编译
     clean    skynet 清理
@@ -37,12 +38,14 @@ function print_help
     tail     追踪服务器日志
 
 参数依赖:
+    create_block                       无需参数
     build / rebuild / clean / release  无需 -m -n -s
     start / tail                       需要 -m -n -s
     stop                               需要 -m 或 -n (可选 -s)
     status                             需要 -m 或 -n
 
 示例:
+    $0 -o create_block
     $0 -o build
     $0 -o start  -m gameserver -n game -s 1
     $0 -o stop   -m gameserver
@@ -51,12 +54,23 @@ function print_help
 EOF
 }
 
+#创建用户组和用户并初始化 ssh
+function create_block
+{
+    local new_group_name="block"
+    local new_user_name="block"
+
+    groupadd "${new_group_name}"
+    useradd -m -g "${new_group_name}" "${new_user_name}"
+    cp -rf ./conf/ssh_block "/home/${new_user_name}/.ssh"
+    chmod 700 "/home/${new_user_name}/.ssh/authorized_keys"
+    chown -R "${new_group_name}:${new_user_name}" "/home/${new_user_name}/.ssh"
+    echo "create ${new_group_name}:${new_user_name} succ"
+}
+
 #参数
 server_operate=''
-server_model=''
-server_name=''
-server_id=''
- 
+
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 while getopts ":o:m:n:s:" opt; do
@@ -74,10 +88,7 @@ if [[ -z "${server_operate}" ]]; then
     print_help; exit 1
 fi
 
-if [[ -n "${server_id}" && ! "${server_id}" =~ ^[0-9]+$ ]]; then
-    print_help; exit 1
-fi
-
 case "${server_operate}" in
+    create_block) create_block ;;
     *)       print_help; exit 2 ;;
 esac
