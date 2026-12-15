@@ -110,6 +110,11 @@
                         MinWidth="64"
                         Margin="8,0,0,0"
                         Command="{Binding ExportStructureCommand}" />
+                <Button Content="导出差异"
+                        Style="{StaticResource ActionButton}"
+                        MinWidth="64"
+                        Margin="8,0,0,0"
+                        Command="{Binding ExportDiffCommand}" />
                 <Button Content="导出数据"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"

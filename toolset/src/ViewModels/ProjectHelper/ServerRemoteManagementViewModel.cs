@@ -59,6 +59,7 @@ namespace ToolSet.ViewModels.ProjectHelper
             UpdateCommand = new RelayCommand(Update);
             ExportDefCommand = new RelayCommand(ExportDef);
             ExportStructureCommand = new RelayCommand(ExportStructure);
+            ExportDiffCommand = new RelayCommand(ExportDiff);
             ExportCommand = new RelayCommand(Export);
             ImportCommand = new RelayCommand(Import);
 
@@ -91,6 +92,9 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         /// <summary>导出结构：调 remote_server_operate.bat db_export_structure，数据库类型和服ID在控制台里输入。</summary>
         public ICommand ExportStructureCommand { get; }
+
+        /// <summary>导出差异：调 remote_server_operate.bat db_export_diff，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand ExportDiffCommand { get; }
 
         /// <summary>导出数据：调 remote_server_operate.bat db_export，数据库类型和服ID在控制台里输入。</summary>
         public ICommand ExportCommand { get; }
@@ -174,6 +178,8 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         private void ExportStructure() => RunDatabaseAction("db_export_structure");
 
+        private void ExportDiff() => RunDatabaseAction("db_export_diff");
+
         private void Export() => RunDatabaseAction("db_export");
 
         private void Import() => RunDatabaseAction("db_import");
@@ -183,7 +189,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// 传功能名和当前项目名称，数据库类型/服ID/备份文件名由脚本在控制台里输入，
         /// 再通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh。
         /// </summary>
-        /// <param name="action">脚本功能名：db_create / db_delete / db_clear / db_update / db_export_structure / db_export_def / db_query / db_export / db_import。</param>
+        /// <param name="action">脚本功能名：db_create / db_delete / db_clear / db_update / db_export_structure / db_export_diff / db_export_def / db_query / db_export / db_import。</param>
         private void RunDatabaseAction(string action)
             => _scripts.RunInConsole(
                 AppScripts.GetScriptPath(ServerScriptFileName),

@@ -17,9 +17,9 @@ chcp 936 >nul
 :::::------------------------------------------------------------
 :::::数据库操作：对本地 Windows MySQL 执行命令
 :::::  功能名: db_create（建库）/ db_delete（删库）/ db_clear（清档）/ db_update（更新）
-:::::       db_export_structure（导出结构）/ db_export_def（导出def）/ db_query（查询）/ db_export（导出）/ db_import（导入）
+:::::       db_export_structure（导出结构）/ db_export_diff（导出差异）/ db_export_def（导出def）/ db_query（查询）/ db_export（导出）/ db_import（导入）
 :::::  第3参数只传中间那段库名（如 lizexian），实际库名按类型拼: <数据库类型>_<数据库名>_<服ID>
-:::::  SQL 取「项目目录\common\sql」下的 <数据库类型>_table.sql（db_create / db_update），db_clear 不需要 SQL 文件
+:::::  SQL 取「项目目录\common\sql」下的 <数据库类型>_table.sql（db_create / db_update / db_export_diff），db_clear 不需要 SQL 文件
 :::::  db_update 调「项目目录\common\sql\mysqldiff\dist\mysqldiff.exe」，对比实际库结构和 <数据库类型>_table.sql 生成差异 SQL 再执行
 :::::  连接信息取 exe 同级 config\config.json 的「环境部署/Local_MySql_配置」（dirpath / hostname / port / username / password）
 :::::  例: local_server_operate.bat db_create C:\data\ikun_01_cn lizexian
@@ -113,6 +113,11 @@ if /i "!action!"=="db_export_structure" (
     goto :finish
 )
 
+if /i "!action!"=="db_export_diff" (
+    call :export_diff
+    goto :finish
+)
+
 if /i "!action!"=="db_export_def" (
     call :export_def
     goto :finish
@@ -160,6 +165,7 @@ echo   db_delete  - 删库：删除「实际库名」
 echo   db_clear   - 清档：保留库和表结构，清空「实际库名」里所有表的数据（TRUNCATE TABLE，不需要 SQL 文件）
 echo   db_update  - 更新：调 common\sql\mysqldiff\dist\mysqldiff.exe，对比「实际库名」结构和 ^<数据库类型^>_table.sql，生成差异 SQL 并执行
 echo   db_export_structure - 导出结构：选服务器后用 mysqldump --no-data 把「实际库名」表结构导到 ^<数据库类型^>_table.sql（覆盖）
+echo   db_export_diff - 导出差异：选服务器后调 mysqldiff.exe 对比「实际库名」结构和 ^<数据库类型^>_table.sql，差异 SQL 覆盖写入 ^<数据库类型^>_change.sql
 echo   db_export_def - 导出def：调 common\tools\tabledefcreator\dist\creatormain.exe，把「实际库名」导出成 server\skynet\^<模块^>\src\define\MysqlTableDefine.lua
 echo   db_query   - 查询：列出所有数据库，按 数据库名 模糊匹配并打印匹配到的库名（不选类型和服ID）
 echo   db_export  - 导出：用 mysqldump 把「实际库名」的表结构和数据导到 项目目录\common\sql\backup\^<实际库名^>_^<yyyyMMddHHmm^>.sql
@@ -784,6 +790,92 @@ if errorlevel 1 (
     exit /b 1
 )
 echo "[导出结构] 完成: !mysql_sql_file!"
+exit /b 0
+
+:::::::------------------------------------------------------------
+:::::::db_export_diff：导出差异，调「项目目录\common\sql\mysqldiff\dist\mysqldiff.exe」，
+:::::::           对比「实际库名」当前结构和 <数据库类型>_table.sql，把差异 SQL 覆盖写入
+:::::::           项目目录\common\sql\<数据库类型>_change.sql（只生成文件，不执行）
+:::::::  调用约定与 db_create / db_update 一致：第2参数=项目目录，第3参数=库名中间段，类型和服ID执行时选
+:::::::  先用 mysqldump --no-data 把实际库当前结构导出成临时文件，再 -s=table.sql -t=当前结构 -o=临时差异，
+:::::::  成功后覆盖 change.sql，最后删两份临时文件
+:::::::------------------------------------------------------------
+:export_diff
+call :mysql_check_args
+if errorlevel 1 exit /b 1
+
+call :select_db_type
+call :select_server_id
+if errorlevel 1 exit /b 1
+
+call :compose_db_name
+
+set "mysql_sql_file=!project_dir!\common\sql\!db_type!_table.sql"
+if not exist "!mysql_sql_file!" (
+    echo [错误] 未找到 SQL 文件: !mysql_sql_file!
+    exit /b 1
+)
+
+set "mysql_change_file=!project_dir!\common\sql\!db_type!_change.sql"
+
+set "mysqldiff_exe=!project_dir!\common\sql\mysqldiff\dist\mysqldiff.exe"
+if not exist "!mysqldiff_exe!" (
+    echo [错误] 未找到差异工具: !mysqldiff_exe!
+    exit /b 1
+)
+
+set "mysqldump_exe=!mysql_dirpath!\bin\mysqldump.exe"
+if not exist "!mysqldump_exe!" (
+    echo [错误] 未找到 mysqldump.exe: !mysqldump_exe!
+    exit /b 1
+)
+
+call :mysql_database_exists
+if errorlevel 1 (
+    echo [错误] 数据库不存在: !db_name!
+    exit /b 1
+)
+
+if not exist "%~dp0tmp" mkdir "%~dp0tmp"
+set "mysql_diff_file=%~dp0tmp\local_server_db_export_diff.sql"
+set "mysql_structure_file=%~dp0tmp\local_server_db_export_diff_current.sql"
+if exist "!mysql_diff_file!" del /q "!mysql_diff_file!" >nul 2>nul
+if exist "!mysql_structure_file!" del /q "!mysql_structure_file!" >nul 2>nul
+
+echo "[导出差异] 导出 !db_name! 当前表结构"
+"!mysqldump_exe!" -h!mysql_hostname! -P!mysql_port! -u!mysql_username! -p!mysql_password! --no-data --result-file="!mysql_structure_file!" !db_name!
+if errorlevel 1 (
+    del /q "!mysql_structure_file!" >nul 2>nul
+    echo [错误] 导出当前库结构失败
+    exit /b 1
+)
+
+echo "[导出差异] !mysql_sql_file! ^<--^> !db_name! -> !mysql_change_file!"
+"!mysqldiff_exe!" -d file -s "!mysql_sql_file!" -t "!mysql_structure_file!" -o "!mysql_diff_file!"
+set "mysqldiff_result=!errorlevel!"
+del /q "!mysql_structure_file!" >nul 2>nul
+if not "!mysqldiff_result!"=="0" (
+    del /q "!mysql_diff_file!" >nul 2>nul
+    echo [错误] 生成差异 SQL 失败
+    exit /b 1
+)
+
+findstr /i /c:"ALTER TABLE" /c:"CREATE TABLE" /c:"DROP TABLE" "!mysql_diff_file!" >nul
+if errorlevel 1 (
+    del /q "!mysql_diff_file!" >nul 2>nul
+    echo "[导出差异] 结构和 !db_type!_table.sql 一致，无需生成差异文件"
+    exit /b 0
+)
+
+copy /y "!mysql_diff_file!" "!mysql_change_file!" >nul
+set "mysql_copy_result=!errorlevel!"
+del /q "!mysql_diff_file!" >nul 2>nul
+if not "!mysql_copy_result!"=="0" (
+    echo [错误] 写入差异文件失败: !mysql_change_file!
+    exit /b 1
+)
+
+echo "[导出差异] 完成: !mysql_change_file!"
 exit /b 0
 
 ::::::------------------------------------------------------------

@@ -57,6 +57,7 @@ namespace ToolSet.ViewModels.ProjectHelper
             UpdateCommand = new RelayCommand(Update);
             ExportDefCommand = new RelayCommand(ExportDef);
             ExportStructureCommand = new RelayCommand(ExportStructure);
+            ExportDiffCommand = new RelayCommand(ExportDiff);
             ExportCommand = new RelayCommand(Export);
             ImportCommand = new RelayCommand(Import);
             BuildCommand = new RelayCommand(Build);
@@ -156,6 +157,9 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         /// <summary>导出结构：调 local_server_operate.bat db_export_structure，用 mysqldump 把实际库的表结构导到 common\sql\&lt;数据库类型&gt;_table.sql。</summary>
         public ICommand ExportStructureCommand { get; }
+
+        /// <summary>导出差异：调 local_server_operate.bat db_export_diff，用 mysqldiff 对比实际库和 &lt;数据库类型&gt;_table.sql，差异 SQL 覆盖写入 &lt;数据库类型&gt;_change.sql。</summary>
+        public ICommand ExportDiffCommand { get; }
 
         /// <summary>导出数据：调 local_server_operate.bat db_export，用 mysqldump 把表结构和数据导到 common\sql\backup。</summary>
         public ICommand ExportCommand { get; }
@@ -303,6 +307,9 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// <summary>导出结构：调 local_server_operate.bat db_export_structure，用 mysqldump 把实际库的表结构导到 common\sql\&lt;数据库类型&gt;_table.sql。</summary>
         private void ExportStructure() => RunDatabaseAction("db_export_structure", ConfirmedGameDatabase);
 
+        /// <summary>导出差异：调 local_server_operate.bat db_export_diff，用 mysqldiff 对比实际库和 &lt;数据库类型&gt;_table.sql，差异 SQL 覆盖写入 &lt;数据库类型&gt;_change.sql。</summary>
+        private void ExportDiff() => RunDatabaseAction("db_export_diff", ConfirmedGameDatabase);
+
         /// <summary>导出数据：调 local_server_operate.bat db_export，用 mysqldump 把实际库的表结构和数据导到 common\sql\backup。</summary>
         private void Export() => RunDatabaseAction("db_export", ConfirmedGameDatabase);
 
@@ -321,7 +328,7 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// 数据库操作统一走 scripts/local_server_operate.bat：功能名、项目目录、数据库名，
         /// 数据库类型由脚本自己在控制台里让玩家选（1=dbserver，2=logserver）。
         /// </summary>
-        /// <param name="action">脚本功能名：db_create / db_delete / db_clear / db_update / db_export_structure / db_export_def / db_query / db_export / db_import。</param>
+        /// <param name="action">脚本功能名：db_create / db_delete / db_clear / db_update / db_export_structure / db_export_diff / db_export_def / db_query / db_export / db_import。</param>
         /// <param name="databaseName">库名中间那段，如 lizexian；脚本里再按类型和服ID拼成 dbserver_lizexian_1 / logserver_lizexian_1。</param>
         private void RunDatabaseAction(string action, string databaseName)
             => _scripts.RunInConsole(

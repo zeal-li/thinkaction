@@ -38,6 +38,8 @@ CentOS 开发服操作工具
         更新：调用 common/sql/mysqldiff/mysqldiff.py 对比数据库当前结构和 <数据库类型>_table.sql，生成差异 SQL 并执行
     db_export_structure <数据库类型> <服ID>
         导出结构：用 mysqldump --no-data 把数据库表结构导出到 /data/game/<项目名称>/common/sql/<数据库类型>_table.sql（覆盖）
+    db_export_diff <数据库类型> <服ID>
+        导出差异：调用 common/sql/mysqldiff/mysqldiff.py 对比数据库当前结构和 <数据库类型>_table.sql，把差异 SQL 覆盖写入 /data/game/<项目名称>/common/sql/<数据库类型>_change.sql（不执行）
     db_export_def <数据库类型> <服ID>
         导出def：把数据库表结构导出成 MysqlTableDefine.lua（暂未实现）
     db_query
@@ -53,6 +55,7 @@ CentOS 开发服操作工具
     $0 ikun_01_cn db_clear dbserver 1
     $0 ikun_01_cn db_update dbserver 1
     $0 ikun_01_cn db_export_structure dbserver 1
+    $0 ikun_01_cn db_export_diff dbserver 1
     $0 ikun_01_cn db_export_def dbserver 1
     $0 ikun_01_cn db_query
     $0 ikun_01_cn db_export dbserver 1
@@ -293,6 +296,74 @@ function db_export_structure
     echo "[导出结构] 完成: ${sql_file}"
 }
 
+#导出差异：调用 common/sql/mysqldiff/mysqldiff.py 对比当前库结构和 <数据库类型>_table.sql，
+#         把差异 SQL 覆盖写入 <数据库类型>_change.sql（只生成文件，不执行）
+function db_export_diff
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    check_server_id "${server_id}"
+
+    compose_db_name "${db_type}" "${server_id}"
+
+    local sql_file="${project_dir}/common/sql/${db_type}_table.sql"
+    if [[ ! -f "${sql_file}" ]]; then
+        echo "[错误] 未找到 SQL 文件: ${sql_file}"
+        exit 1
+    fi
+
+    local mysqldiff_py="${project_dir}/common/sql/mysqldiff/mysqldiff.py"
+    if [[ ! -f "${mysqldiff_py}" ]]; then
+        echo "[错误] 未找到差异工具: ${mysqldiff_py}"
+        exit 1
+    fi
+
+    if ! check_db_exists; then
+        echo "[错误] 数据库不存在: ${db_name}"
+        exit 1
+    fi
+
+    local tmp_dir="${project_dir}/common/sql/tmp"
+    mkdir -p "${tmp_dir}"
+    local mysql_structure_file="${tmp_dir}/${db_name}_export_diff_current"
+    local mysql_diff_file="${tmp_dir}/${db_name}_export_diff"
+    local change_file="${project_dir}/common/sql/${db_type}_change.sql"
+
+    echo "[导出差异] 导出 ${db_name} 当前表结构"
+    if ! mysqldump -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" --no-data --result-file="${mysql_structure_file}" "${db_name}"; then
+        rm -f "${mysql_structure_file}" "${mysql_diff_file}"
+        echo "[错误] 导出当前库结构失败"
+        exit 1
+    fi
+
+    echo "[导出差异] ${sql_file} <--> ${db_name} -> ${change_file}"
+    PYTHONIOENCODING=utf-8 python "${mysqldiff_py}" -d file -s "${sql_file}" -t "${mysql_structure_file}" -o "${mysql_diff_file}"
+    local mysqldiff_result=$?
+    rm -f "${mysql_structure_file}"
+    if [[ "${mysqldiff_result}" -ne 0 ]]; then
+        rm -f "${mysql_diff_file}"
+        echo "[错误] 生成差异 SQL 失败"
+        exit 1
+    fi
+
+    if ! grep -Eiq "ALTER TABLE|CREATE TABLE|DROP TABLE" "${mysql_diff_file}"; then
+        rm -f "${mysql_diff_file}"
+        echo "[导出差异] 结构和 ${db_type}_table.sql 一致，无需生成差异文件"
+        exit 0
+    fi
+
+    if ! cp -f "${mysql_diff_file}" "${change_file}"; then
+        rm -f "${mysql_diff_file}"
+        echo "[错误] 写入差异文件失败: ${change_file}"
+        exit 1
+    fi
+    rm -f "${mysql_diff_file}"
+    echo "[导出差异] 完成: ${change_file}"
+}
+
 #导出def（暂未实现）
 function db_export_def
 {
@@ -409,6 +480,7 @@ case "${server_operate}" in
     db_clear)            db_clear "$@" ;;
     db_update)           db_update "$@" ;;
     db_export_structure) db_export_structure "$@" ;;
+    db_export_diff)      db_export_diff "$@" ;;
     db_export_def)       db_export_def "$@" ;;
     db_query)            db_query "$@" ;;
     db_export)           db_export "$@" ;;
