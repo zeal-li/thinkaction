@@ -242,7 +242,7 @@ function db_update
     fi
 
     echo "[对比] ${sql_file} <--> ${db_name}"
-    python "${mysqldiff_py}" -d file -s "${sql_file}" -t "${mysql_structure_file}" -o "${mysql_diff_file}"
+    PYTHONIOENCODING=utf-8 python "${mysqldiff_py}" -d file -s "${sql_file}" -t "${mysql_structure_file}" -o "${mysql_diff_file}"
     local mysqldiff_result=$?
     rm -f "${mysql_structure_file}"
     if [[ "${mysqldiff_result}" -ne 0 ]]; then

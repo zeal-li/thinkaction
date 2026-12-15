@@ -21,7 +21,6 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// <summary>远程操作用的脚本文件名，位于 exe 同级 scripts 目录。</summary>
         private const string ServerScriptFileName = "remote_server_operate.bat";
 
-        private const string GameDatabaseKey = "游戏数据库";
         private const string ChannelNameKey = "渠道名";
         private const string GameBasePortKey = "游戏基准端口";
         private const string LogServerPortKey = "日志服端口";
@@ -30,7 +29,6 @@ namespace ToolSet.ViewModels.ProjectHelper
         private readonly IScriptExecutor _scripts;
         private readonly Dictionary<string, string> _savedValues = new Dictionary<string, string>();
 
-        private string _gameDatabase = string.Empty;
         private string _channelName = string.Empty;
         private string _gameBasePort = string.Empty;
         private string _logServerPort = string.Empty;
@@ -55,6 +53,14 @@ namespace ToolSet.ViewModels.ProjectHelper
             CancelEditCommand = new RelayCommand(CancelEdit);
             ConfirmEditCommand = new RelayCommand(ConfirmEdit);
             QueryCommand = new RelayCommand(Query);
+            CreateDatabaseCommand = new RelayCommand(CreateDatabase);
+            DropDatabaseCommand = new RelayCommand(DropDatabase);
+            ClearDataCommand = new RelayCommand(ClearData);
+            UpdateCommand = new RelayCommand(Update);
+            ExportDefCommand = new RelayCommand(ExportDef);
+            ExportStructureCommand = new RelayCommand(ExportStructure);
+            ExportCommand = new RelayCommand(Export);
+            ImportCommand = new RelayCommand(Import);
 
             LoadFromConfig();
         }
@@ -68,24 +74,35 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// <summary>查询：调 remote_server_operate.bat db_query，通过 SSH 调用 CentOS 上的 develop_tool.sh 查询数据库。</summary>
         public ICommand QueryCommand { get; }
 
+        /// <summary>创建：调 remote_server_operate.bat db_create，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand CreateDatabaseCommand { get; }
+
+        /// <summary>删除：调 remote_server_operate.bat db_delete，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand DropDatabaseCommand { get; }
+
+        /// <summary>清档：调 remote_server_operate.bat db_clear，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand ClearDataCommand { get; }
+
+        /// <summary>更新：调 remote_server_operate.bat db_update，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand UpdateCommand { get; }
+
+        /// <summary>导出def：调 remote_server_operate.bat db_export_def，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand ExportDefCommand { get; }
+
+        /// <summary>导出结构：调 remote_server_operate.bat db_export_structure，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand ExportStructureCommand { get; }
+
+        /// <summary>导出数据：调 remote_server_operate.bat db_export，数据库类型和服ID在控制台里输入。</summary>
+        public ICommand ExportCommand { get; }
+
+        /// <summary>导入数据：调 remote_server_operate.bat db_import，数据库类型、服ID和备份文件名在控制台里输入。</summary>
+        public ICommand ImportCommand { get; }
+
         /// <summary>输入框内容与配置不一致时为 true，用于显示「取消 / 确认」按钮。</summary>
         public bool HasPendingChanges
         {
             get => _hasPendingChanges;
             private set => SetProperty(ref _hasPendingChanges, value);
-        }
-
-        /// <summary>游戏数据库名。</summary>
-        public string GameDatabase
-        {
-            get => _gameDatabase;
-            set
-            {
-                if (SetProperty(ref _gameDatabase, value))
-                {
-                    RefreshPendingChanges();
-                }
-            }
         }
 
         /// <summary>渠道名。</summary>
@@ -133,7 +150,6 @@ namespace ToolSet.ViewModels.ProjectHelper
         private void LoadFromConfig()
         {
             _isLoading = true;
-            GameDatabase = ReadValue(GameDatabaseKey);
             ChannelName = ReadValue(ChannelNameKey);
             GameBasePort = ReadValue(GameBasePortKey);
             LogServerPort = ReadValue(LogServerPortKey);
@@ -144,10 +160,34 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         private void CancelEdit() => LoadFromConfig();
 
-        /// <summary>查询：调 remote_server_operate.bat db_query，通过 SSH 调用 CentOS 上的 develop_tool.sh。</summary>
-        private void Query() => _scripts.RunInConsole(
-            AppScripts.GetScriptPath(ServerScriptFileName),
-            "db_query", CurrentProjectName);
+        private void Query() => RunDatabaseAction("db_query");
+
+        private void CreateDatabase() => RunDatabaseAction("db_create");
+
+        private void DropDatabase() => RunDatabaseAction("db_delete");
+
+        private void ClearData() => RunDatabaseAction("db_clear");
+
+        private void Update() => RunDatabaseAction("db_update");
+
+        private void ExportDef() => RunDatabaseAction("db_export_def");
+
+        private void ExportStructure() => RunDatabaseAction("db_export_structure");
+
+        private void Export() => RunDatabaseAction("db_export");
+
+        private void Import() => RunDatabaseAction("db_import");
+
+        /// <summary>
+        /// 远程数据库操作统一走 scripts/remote_server_operate.bat：
+        /// 传功能名和当前项目名称，数据库类型/服ID/备份文件名由脚本在控制台里输入，
+        /// 再通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh。
+        /// </summary>
+        /// <param name="action">脚本功能名：db_create / db_delete / db_clear / db_update / db_export_structure / db_export_def / db_query / db_export / db_import。</param>
+        private void RunDatabaseAction(string action)
+            => _scripts.RunInConsole(
+                AppScripts.GetScriptPath(ServerScriptFileName),
+                action, CurrentProjectName);
 
         private void ConfirmEdit()
         {
@@ -155,7 +195,6 @@ namespace ToolSet.ViewModels.ProjectHelper
             {
                 _config.SetValues(section, new Dictionary<string, string>
                 {
-                    [GameDatabaseKey] = GameDatabase,
                     [ChannelNameKey] = ChannelName,
                     [GameBasePortKey] = GameBasePort,
                     [LogServerPortKey] = LogServerPort,
@@ -167,7 +206,6 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         private void MarkAsSaved()
         {
-            _savedValues[GameDatabaseKey] = GameDatabase;
             _savedValues[ChannelNameKey] = ChannelName;
             _savedValues[GameBasePortKey] = GameBasePort;
             _savedValues[LogServerPortKey] = LogServerPort;
@@ -183,8 +221,7 @@ namespace ToolSet.ViewModels.ProjectHelper
             }
 
             HasPendingChanges =
-                GameDatabase != _savedValues[GameDatabaseKey]
-                || ChannelName != _savedValues[ChannelNameKey]
+                ChannelName != _savedValues[ChannelNameKey]
                 || GameBasePort != _savedValues[GameBasePortKey]
                 || LogServerPort != _savedValues[LogServerPortKey];
         }

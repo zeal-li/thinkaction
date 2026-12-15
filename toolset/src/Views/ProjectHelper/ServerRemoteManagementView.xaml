@@ -36,43 +36,32 @@
 
                 <TextBlock Grid.Row="0"
                            Grid.Column="0"
-                           Text="游戏数据库"
+                           Text="渠道名"
                            Style="{StaticResource FieldLabelText}" />
                 <TextBox Grid.Row="0"
                          Grid.Column="1"
                          Width="160"
                          Margin="0,0,20,8"
                          Style="{StaticResource AppTextBox}"
-                         Text="{Binding GameDatabase, UpdateSourceTrigger=PropertyChanged}" />
+                         Text="{Binding ChannelName, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Grid.Row="0"
                            Grid.Column="2"
-                           Text="渠道名"
+                           Text="游戏基准端口"
                            Style="{StaticResource FieldLabelText}" />
                 <TextBox Grid.Row="0"
                          Grid.Column="3"
                          Width="160"
                          Margin="0,0,0,8"
                          Style="{StaticResource AppTextBox}"
-                         Text="{Binding ChannelName, UpdateSourceTrigger=PropertyChanged}" />
-
-                <TextBlock Grid.Row="1"
-                           Grid.Column="0"
-                           Text="游戏基准端口"
-                           Style="{StaticResource FieldLabelText}" />
-                <TextBox Grid.Row="1"
-                         Grid.Column="1"
-                         Width="160"
-                         Margin="0,0,20,0"
-                         Style="{StaticResource AppTextBox}"
                          Text="{Binding GameBasePort, UpdateSourceTrigger=PropertyChanged}" />
 
                 <TextBlock Grid.Row="1"
-                           Grid.Column="2"
+                           Grid.Column="0"
                            Text="日志服端口"
                            Style="{StaticResource FieldLabelText}" />
                 <TextBox Grid.Row="1"
-                         Grid.Column="3"
+                         Grid.Column="1"
                          Width="160"
                          Style="{StaticResource AppTextBox}"
                          Text="{Binding LogServerPort, UpdateSourceTrigger=PropertyChanged}" />
@@ -82,7 +71,7 @@
                     Background="{StaticResource LineBrush}"
                     Margin="0,0,0,12" />
 
-            <!-- 数据库操作（仅布局，功能待定） -->
+            <!-- 数据库操作 -->
             <TextBlock Text="数据库"
                        Style="{StaticResource SectionTitleText}" />
             <StackPanel Orientation="Horizontal"
@@ -94,35 +83,43 @@
                 <Button Content="创建"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding CreateDatabaseCommand}" />
                 <Button Content="删除"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding DropDatabaseCommand}" />
                 <Button Content="清档"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding ClearDataCommand}" />
                 <Button Content="更新"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding UpdateCommand}" />
                 <Button Content="导出def"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding ExportDefCommand}" />
                 <Button Content="导出结构"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding ExportStructureCommand}" />
                 <Button Content="导出数据"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding ExportCommand}" />
                 <Button Content="导入数据"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding ImportCommand}" />
             </StackPanel>
 
             <Border Height="1"

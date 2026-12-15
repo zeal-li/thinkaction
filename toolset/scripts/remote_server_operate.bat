@@ -6,11 +6,14 @@ chcp 936 >nul
 
 :::用法: remote_server_operate.bat <功能名> [功能参数...]
 :::功能名: db_test（测试远程 MySQL 连接）
-:::        db_query <项目名称>（查询：通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh <项目名称> db_query）
+:::        db_query <项目名称>（查询）
+:::        db_create / db_delete / db_clear / db_update / db_export_structure / db_export_def / db_export / db_import <项目名称>
+:::        数据库操作通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，数据库类型和服ID执行时输入
 :::连接信息取 exe 同级 config\config.json 的「环境部署/Remote_MySql_配置」（hostname / port / username / password）
 :::mysql.exe 取「环境部署/Local_MySql_配置」的 dirpath（本机客户端安装目录）
 :::例: remote_server_operate.bat db_test
 :::    remote_server_operate.bat db_query ikun_01_cn
+:::    remote_server_operate.bat db_create ikun_01_cn
 set "action=%~1"
 set "project_name=%~2"
 
@@ -29,6 +32,18 @@ if /i "!action!"=="db_query" (
     goto :finish
 )
 
+if /i "!action!"=="db_import" (
+    call :db_import
+    goto :finish
+)
+
+for %%a in (db_create db_delete db_clear db_update db_export_structure db_export_def db_export) do (
+    if /i "!action!"=="%%a" (
+        call :db_operate
+        goto :finish
+    )
+)
+
 echo [错误] 未定义的功能: !action!
 call :print_usage
 exit /b 1
@@ -42,7 +57,10 @@ exit /b !errorlevel!
 :print_usage
 echo 用法: %~nx0 ^<功能名^> [功能参数...]
 echo   db_test - 测试远程 MySQL 连接，用 Remote_MySql_配置 执行 SELECT VERSION^()
-echo   db_query ^<项目名称^> - 查询：通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh ^<项目名称^> db_query
+echo   db_query ^<项目名称^> - 查询数据库
+echo   db_create / db_delete / db_clear / db_update / db_export_structure / db_export_def / db_export ^<项目名称^>
+echo              通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，数据库类型和服ID执行时输入
+echo   db_import ^<项目名称^> - 导入数据：输入数据库类型、服ID和 /home/block/backup 下的备份文件名
 exit /b 0
 
 ::::------------------------------------------------------------
@@ -74,6 +92,93 @@ if "!project_name!"=="" (
 echo "[远程] sudo /root/bin/develop_tool.sh !project_name! db_query"
 call "%~dp0sshcall_centos.bat" "sudo /root/bin/develop_tool.sh !project_name! db_query"
 exit /b !errorlevel!
+
+::::------------------------------------------------------------
+::::数据库操作公共流程：输入数据库类型和服ID，
+::::通过 sshcall_centos.bat 调用 CentOS 上的 sudo /root/bin/develop_tool.sh
+::::  入参: 第2个参数 项目名称；全局变量 action
+::::------------------------------------------------------------
+:db_operate
+if "!project_name!"=="" (
+    echo [错误] 未指定项目名称
+    exit /b 1
+)
+
+call :select_db_type
+if errorlevel 1 exit /b 1
+
+call :select_server_id
+if errorlevel 1 exit /b 1
+
+set "remote_command=sudo /root/bin/develop_tool.sh !project_name! !action! !db_type! !server_id!"
+echo "[远程] !remote_command!"
+call "%~dp0sshcall_centos.bat" "!remote_command!"
+exit /b !errorlevel!
+
+::::------------------------------------------------------------
+::::db_import：导入数据，输入数据库类型、服ID和备份文件名，
+::::通过 sshcall_centos.bat 调用 CentOS 上的 sudo /root/bin/develop_tool.sh
+::::  入参: 第2个参数 项目名称
+::::------------------------------------------------------------
+:db_import
+if "!project_name!"=="" (
+    echo [错误] 未指定项目名称
+    exit /b 1
+)
+
+call :select_db_type
+if errorlevel 1 exit /b 1
+
+call :select_server_id
+if errorlevel 1 exit /b 1
+
+set "backup_file_name="
+set /p "backup_file_name=请输入备份文件名（/home/block/backup 下，如 dbserver_ikun_01_cn_1_202611231155.sql）: "
+if "!backup_file_name!"=="" (
+    echo [错误] 未指定备份文件名
+    exit /b 1
+)
+
+set "remote_command=sudo /root/bin/develop_tool.sh !project_name! db_import !db_type! !server_id! !backup_file_name!"
+echo "[远程] !remote_command!"
+call "%~dp0sshcall_centos.bat" "!remote_command!"
+exit /b !errorlevel!
+
+::::------------------------------------------------------------
+::::公共接口：输入数据库类型（1=dbserver，2=logserver）
+::::  出参: 变量 db_type
+::::------------------------------------------------------------
+:select_db_type
+echo 请选择数据库类型:
+echo   【1】dbserver
+echo   【2】logserver
+choice /c 12 /n /m "输入序号选择数据库类型: "
+if errorlevel 2 (
+    set "db_type=logserver"
+) else (
+    set "db_type=dbserver"
+)
+echo "[选择] 数据库类型: !db_type!"
+exit /b 0
+
+::::------------------------------------------------------------
+::::公共接口：输入服ID（数字且大于 0）
+::::  出参: 变量 server_id
+::::------------------------------------------------------------
+:select_server_id
+set "server_id="
+set /p "server_id=请输入服ID（大于 0 的数字，如 1）: "
+echo !server_id!|findstr /r /c:"^[0-9][0-9]*$" >nul
+if errorlevel 1 (
+    echo [错误] 服ID必须是数字: !server_id!
+    exit /b 1
+)
+if !server_id! leq 0 (
+    echo [错误] 服ID必须大于0: !server_id!
+    exit /b 1
+)
+echo "[选择] 服ID: !server_id!"
+exit /b 0
 
 ::::------------------------------------------------------------
 ::::公共接口：从 config.json 读取 Remote_MySql_配置 的连接信息和 Local_MySql_配置 的 dirpath，定位 mysql.exe
