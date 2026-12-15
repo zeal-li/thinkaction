@@ -3,6 +3,7 @@ using System.Windows.Input;
 
 using ToolSet.Infrastructure;
 using ToolSet.Infrastructure.Configuration;
+using ToolSet.Infrastructure.Scripts;
 using ToolSet.ViewModels.ProjectManagement;
 
 namespace ToolSet.ViewModels.ProjectHelper
@@ -17,12 +18,16 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// <summary>本卡片在项目分组下的名称。</summary>
         private const string CardSection = "远程服管理";
 
+        /// <summary>远程操作用的脚本文件名，位于 exe 同级 scripts 目录。</summary>
+        private const string ServerScriptFileName = "remote_server_operate.bat";
+
         private const string GameDatabaseKey = "游戏数据库";
         private const string ChannelNameKey = "渠道名";
         private const string GameBasePortKey = "游戏基准端口";
         private const string LogServerPortKey = "日志服端口";
 
         private readonly IConfigService _config;
+        private readonly IScriptExecutor _scripts;
         private readonly Dictionary<string, string> _savedValues = new Dictionary<string, string>();
 
         private string _gameDatabase = string.Empty;
@@ -33,16 +38,23 @@ namespace ToolSet.ViewModels.ProjectHelper
         private bool _isLoading;
 
         public ServerRemoteManagementViewModel()
-            : this(AppConfig.Current)
+            : this(AppConfig.Current, AppScripts.Current)
         {
         }
 
         public ServerRemoteManagementViewModel(IConfigService config)
+            : this(config, AppScripts.Current)
+        {
+        }
+
+        public ServerRemoteManagementViewModel(IConfigService config, IScriptExecutor scripts)
         {
             _config = config;
+            _scripts = scripts;
 
             CancelEditCommand = new RelayCommand(CancelEdit);
             ConfirmEditCommand = new RelayCommand(ConfirmEdit);
+            QueryCommand = new RelayCommand(Query);
 
             LoadFromConfig();
         }
@@ -52,6 +64,9 @@ namespace ToolSet.ViewModels.ProjectHelper
         public ICommand CancelEditCommand { get; }
 
         public ICommand ConfirmEditCommand { get; }
+
+        /// <summary>查询：调 remote_server_operate.bat db_query，通过 SSH 调用 CentOS 上的 develop_tool.sh 查询数据库。</summary>
+        public ICommand QueryCommand { get; }
 
         /// <summary>输入框内容与配置不一致时为 true，用于显示「取消 / 确认」按钮。</summary>
         public bool HasPendingChanges
@@ -128,6 +143,11 @@ namespace ToolSet.ViewModels.ProjectHelper
         }
 
         private void CancelEdit() => LoadFromConfig();
+
+        /// <summary>查询：调 remote_server_operate.bat db_query，通过 SSH 调用 CentOS 上的 develop_tool.sh。</summary>
+        private void Query() => _scripts.RunInConsole(
+            AppScripts.GetScriptPath(ServerScriptFileName),
+            "db_query", CurrentProjectName);
 
         private void ConfirmEdit()
         {

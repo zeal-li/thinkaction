@@ -89,7 +89,8 @@
                         Margin="0,0,0,10">
                 <Button Content="查询"
                         Style="{StaticResource ActionButton}"
-                        MinWidth="64" />
+                        MinWidth="64"
+                        Command="{Binding QueryCommand}" />
                 <Button Content="创建"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"

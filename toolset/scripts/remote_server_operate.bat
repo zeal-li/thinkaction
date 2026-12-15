@@ -4,12 +4,15 @@ setlocal enabledelayedexpansion
 :::统一切到 936 代码页，保证本脚本（GBK）里的中文能正确传给 PowerShell 解析 JSON
 chcp 936 >nul
 
-:::用法: remote_server_operate.bat <功能名>
+:::用法: remote_server_operate.bat <功能名> [功能参数...]
 :::功能名: db_test（测试远程 MySQL 连接）
+:::        db_query <项目名称>（查询：通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh <项目名称> db_query）
 :::连接信息取 exe 同级 config\config.json 的「环境部署/Remote_MySql_配置」（hostname / port / username / password）
 :::mysql.exe 取「环境部署/Local_MySql_配置」的 dirpath（本机客户端安装目录）
 :::例: remote_server_operate.bat db_test
+:::    remote_server_operate.bat db_query ikun_01_cn
 set "action=%~1"
+set "project_name=%~2"
 
 if "!action!"=="" (
     call :print_usage
@@ -18,6 +21,11 @@ if "!action!"=="" (
 
 if /i "!action!"=="db_test" (
     call :db_test
+    goto :finish
+)
+
+if /i "!action!"=="db_query" (
+    call :db_query
     goto :finish
 )
 
@@ -32,8 +40,9 @@ exit /b !errorlevel!
 ::::用法
 ::::------------------------------------------------------------
 :print_usage
-echo 用法: %~nx0 ^<功能名^>
+echo 用法: %~nx0 ^<功能名^> [功能参数...]
 echo   db_test - 测试远程 MySQL 连接，用 Remote_MySql_配置 执行 SELECT VERSION^()
+echo   db_query ^<项目名称^> - 查询：通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh ^<项目名称^> db_query
 exit /b 0
 
 ::::------------------------------------------------------------
@@ -51,6 +60,20 @@ if errorlevel 1 (
 )
 echo [连接] 成功
 exit /b 0
+
+::::------------------------------------------------------------
+::::db_query：查询，通过 sshcall_centos.bat 调用 CentOS 上的 sudo /root/bin/develop_tool.sh <项目名称> db_query
+::::  参数: 第2个参数 项目名称
+::::------------------------------------------------------------
+:db_query
+if "!project_name!"=="" (
+    echo [错误] 未指定项目名称
+    exit /b 1
+)
+
+echo "[远程] sudo /root/bin/develop_tool.sh !project_name! db_query"
+call "%~dp0sshcall_centos.bat" "sudo /root/bin/develop_tool.sh !project_name! db_query"
+exit /b !errorlevel!
 
 ::::------------------------------------------------------------
 ::::公共接口：从 config.json 读取 Remote_MySql_配置 的连接信息和 Local_MySql_配置 的 dirpath，定位 mysql.exe
