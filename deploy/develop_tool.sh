@@ -35,7 +35,7 @@ CentOS 开发服操作工具
     db_clear <数据库类型> <服ID>
         清档：保留库和表结构，清空数据库里所有表的数据（TRUNCATE TABLE，不需要 SQL 文件）
     db_update <数据库类型> <服ID>
-        更新数据库（暂未实现）
+        更新：调用 common/sql/mysqldiff/mysqldiff.py 对比数据库当前结构和 <数据库类型>_table.sql，生成差异 SQL 并执行
     db_export_structure <数据库类型> <服ID>
         导出结构：用 mysqldump --no-data 把数据库表结构导出到 /data/game/<项目名称>/common/sql/<数据库类型>_table.sql（覆盖）
     db_export_def <数据库类型> <服ID>
@@ -200,11 +200,71 @@ function db_clear
     echo "[清档] 完成: ${db_name}"
 }
 
-#更新数据库（暂未实现）
+#更新数据库：调用 common/sql/mysqldiff/mysqldiff.py 对比当前库结构和 <数据库类型>_table.sql，生成差异 SQL 并执行
 function db_update
 {
-    echo "[提示] db_update 功能暂未实现"
-    exit 1
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    check_server_id "${server_id}"
+
+    compose_db_name "${db_type}" "${server_id}"
+
+    local sql_file="${project_dir}/common/sql/${db_type}_table.sql"
+    if [[ ! -f "${sql_file}" ]]; then
+        echo "[错误] 未找到 SQL 文件: ${sql_file}"
+        exit 1
+    fi
+
+    local mysqldiff_py="${project_dir}/common/sql/mysqldiff/mysqldiff.py"
+    if [[ ! -f "${mysqldiff_py}" ]]; then
+        echo "[错误] 未找到差异工具: ${mysqldiff_py}"
+        exit 1
+    fi
+
+    if ! check_db_exists; then
+        echo "[错误] 数据库不存在: ${db_name}"
+        exit 1
+    fi
+
+    local tmp_dir="${project_dir}/common/sql/tmp"
+    mkdir -p "${tmp_dir}"
+    local mysql_structure_file="${tmp_dir}/${db_name}_current"
+    local mysql_diff_file="${tmp_dir}/${db_name}_diff"
+
+    echo "[对比] 导出 ${db_name} 当前表结构"
+    if ! mysqldump -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" --no-data --result-file="${mysql_structure_file}" "${db_name}"; then
+        rm -f "${mysql_structure_file}" "${mysql_diff_file}"
+        echo "[错误] 导出当前库结构失败"
+        exit 1
+    fi
+
+    echo "[对比] ${sql_file} <--> ${db_name}"
+    python "${mysqldiff_py}" -d file -s "${sql_file}" -t "${mysql_structure_file}" -o "${mysql_diff_file}"
+    local mysqldiff_result=$?
+    rm -f "${mysql_structure_file}"
+    if [[ "${mysqldiff_result}" -ne 0 ]]; then
+        rm -f "${mysql_diff_file}"
+        echo "[错误] 生成差异 SQL 失败，不执行更新"
+        exit 1
+    fi
+
+    if ! grep -Eiq "ALTER TABLE|CREATE TABLE|DROP TABLE" "${mysql_diff_file}"; then
+        rm -f "${mysql_diff_file}"
+        echo "[更新] 结构和 ${db_type}_table.sql 一致，无需更新"
+        exit 0
+    fi
+
+    echo "[更新] 执行差异 SQL: ${mysql_diff_file}"
+    if ! mysql -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" -D "${db_name}" < "${mysql_diff_file}"; then
+        rm -f "${mysql_diff_file}"
+        echo "[错误] 执行差异 SQL 失败: ${db_name}"
+        exit 1
+    fi
+    rm -f "${mysql_diff_file}"
+    echo "[更新] 完成: ${db_name}"
 }
 
 #导出表结构到 <数据库类型>_table.sql（覆盖）
