@@ -34,11 +34,29 @@ CentOS 开发服操作工具
         删除数据库
     db_clear <数据库类型> <服ID>
         清档：保留库和表结构，清空数据库里所有表的数据（TRUNCATE TABLE，不需要 SQL 文件）
+    db_update <数据库类型> <服ID>
+        更新数据库（暂未实现）
+    db_export_structure <数据库类型> <服ID>
+        导出结构：用 mysqldump --no-data 把数据库表结构导出到 /data/game/<项目名称>/common/sql/<数据库类型>_table.sql（覆盖）
+    db_export_def <数据库类型> <服ID>
+        导出def：把数据库表结构导出成 MysqlTableDefine.lua（暂未实现）
+    db_query
+        查询：列出所有数据库，按项目名称模糊匹配并打印匹配到的库名
+    db_export <数据库类型> <服ID>
+        导出：用 mysqldump 把数据库表结构和数据导出到 /home/block/backup/<实际库名>_<yyyyMMddHHmm>.sql
+    db_import <数据库类型> <服ID> <备份文件名>
+        导入：把 /home/block/backup 下的备份文件导入数据库
 
 示例:
     $0 ikun_01_cn db_create dbserver 1
     $0 ikun_01_cn db_delete dbserver 1
     $0 ikun_01_cn db_clear dbserver 1
+    $0 ikun_01_cn db_update dbserver 1
+    $0 ikun_01_cn db_export_structure dbserver 1
+    $0 ikun_01_cn db_export_def dbserver 1
+    $0 ikun_01_cn db_query
+    $0 ikun_01_cn db_export dbserver 1
+    $0 ikun_01_cn db_import dbserver 1 dbserver_ikun_01_cn_1_202611231155.sql
 EOF
 }
 
@@ -182,6 +200,122 @@ function db_clear
     echo "[清档] 完成: ${db_name}"
 }
 
+#更新数据库（暂未实现）
+function db_update
+{
+    echo "[提示] db_update 功能暂未实现"
+    exit 1
+}
+
+#导出表结构到 <数据库类型>_table.sql（覆盖）
+function db_export_structure
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    check_server_id "${server_id}"
+
+    compose_db_name "${db_type}" "${server_id}"
+
+    if ! check_db_exists; then
+        echo "[错误] 数据库不存在: ${db_name}"
+        exit 1
+    fi
+
+    local sql_file="${project_dir}/common/sql/${db_type}_table.sql"
+    echo "[导出结构] ${db_name} -> ${sql_file}"
+    if ! mysqldump -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" --no-data --result-file="${sql_file}" "${db_name}"; then
+        echo "[错误] 导出结构失败: ${sql_file}"
+        exit 1
+    fi
+    echo "[导出结构] 完成: ${sql_file}"
+}
+
+#导出def（暂未实现）
+function db_export_def
+{
+    echo "[提示] db_export_def 功能暂未实现"
+    exit 1
+}
+
+#查询：列出所有数据库，按项目名称模糊匹配并打印匹配到的库名
+function db_query
+{
+    echo "[查询] 模糊匹配数据库名: ${project_name}"
+    if ! mysql -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" -N -B -e "SHOW DATABASES LIKE '%${project_name}%';"; then
+        echo "[错误] 查询数据库失败: ${project_name}"
+        exit 1
+    fi
+}
+
+#导出：用 mysqldump 把数据库表结构和数据导到 /home/block/backup
+function db_export
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    check_server_id "${server_id}"
+
+    compose_db_name "${db_type}" "${server_id}"
+
+    if ! check_db_exists; then
+        echo "[错误] 数据库不存在: ${db_name}"
+        exit 1
+    fi
+
+    local backup_dir="/home/block/backup"
+    if [[ ! -d "${backup_dir}" ]]; then
+        echo "[错误] 备份目录不存在: ${backup_dir}"
+        exit 1
+    fi
+    local datetime_stamp
+    datetime_stamp=$(date +%Y%m%d%H%M)
+    local backup_file="${backup_dir}/${db_name}_${datetime_stamp}.sql"
+
+    echo "[导出] 表结构和数据: ${db_name} -> ${backup_file}"
+    if ! mysqldump -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" --result-file="${backup_file}" "${db_name}"; then
+        echo "[错误] 导出失败: ${backup_file}"
+        exit 1
+    fi
+    echo "[导出] 完成: ${backup_file}"
+}
+
+#导入：把 /home/block/backup 下的备份文件导进数据库
+function db_import
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+    local backup_file_name="${3:-}"
+
+    check_db_type "${db_type}"
+
+    check_server_id "${server_id}"
+
+    compose_db_name "${db_type}" "${server_id}"
+
+    if [[ -z "${backup_file_name}" ]]; then
+        echo "[错误] 未指定备份文件名"
+        exit 1
+    fi
+
+    local backup_file="/home/block/backup/${backup_file_name}"
+    if [[ ! -f "${backup_file}" ]]; then
+        echo "[错误] 未找到备份文件: ${backup_file}"
+        exit 1
+    fi
+
+    echo "[导入] ${backup_file}"
+    if ! mysql -h"${mysql_host}" -P"${mysql_port}" -u"${mysql_user}" -p"${mysql_pwd}" -D "${db_name}" < "${backup_file}"; then
+        echo "[错误] 导入 SQL 失败: ${backup_file}"
+        exit 1
+    fi
+    echo "[导入] 完成: ${db_name}"
+}
+
 if [[ $# -lt 2 ]]; then
     print_help
     exit 1
@@ -210,8 +344,14 @@ if [[ ! -d "${project_dir}" ]]; then
 fi
 
 case "${server_operate}" in
-    db_create) db_create "$@" ;;
-    db_delete) db_delete "$@" ;;
-    db_clear)  db_clear "$@" ;;
-    *)         print_help; exit 2 ;;
+    db_create)           db_create "$@" ;;
+    db_delete)           db_delete "$@" ;;
+    db_clear)            db_clear "$@" ;;
+    db_update)           db_update "$@" ;;
+    db_export_structure) db_export_structure "$@" ;;
+    db_export_def)       db_export_def "$@" ;;
+    db_query)            db_query "$@" ;;
+    db_export)           db_export "$@" ;;
+    db_import)           db_import "$@" ;;
+    *)                   print_help; exit 2 ;;
 esac
