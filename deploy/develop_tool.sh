@@ -1,4 +1,4 @@
-#!/bin/bash - 
+#!/bin/bash
 #===============================================================================
 #
 #          FILE: develop_tool.sh
@@ -48,6 +48,8 @@ CentOS 开发服操作工具
         导出：用 mysqldump 把数据库表结构和数据导出到 /home/block/backup/<实际库名>_<yyyyMMddHHmm>.sql
     db_import <数据库类型> <服ID> <备份文件名>
         导入：把 /home/block/backup 下的备份文件导入数据库
+    build / rebuild / clean / release
+        编译 / 重编 / 清理 / 发布：执行 /data/game/<项目名称>/server/skynet/server_tool.sh -o <操作名称>
 
 示例:
     $0 ikun_01_cn db_create dbserver 1
@@ -60,6 +62,8 @@ CentOS 开发服操作工具
     $0 ikun_01_cn db_query
     $0 ikun_01_cn db_export dbserver 1
     $0 ikun_01_cn db_import dbserver 1 dbserver_ikun_01_cn_1_202611231155.sql
+    $0 ikun_01_cn build
+    $0 ikun_01_cn release
 EOF
 }
 
@@ -447,6 +451,24 @@ function db_import
     echo "[导入] 完成: ${db_name}"
 }
 
+#编译 / 重编 / 清理 / 发布：执行项目 server/skynet 下的 server_tool.sh
+function server_build_operate
+{
+    local action="$1"
+    local server_tool="${project_dir}/server/skynet/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    echo "[操作] ${action}: ${server_tool}"
+    if ! bash "${server_tool}" -o "${action}"; then
+        echo "[错误] ${action} 执行失败"
+        exit 1
+    fi
+    echo "[操作] ${action} 完成"
+}
+
 if [[ $# -lt 2 ]]; then
     print_help
     exit 1
@@ -485,5 +507,9 @@ case "${server_operate}" in
     db_query)            db_query "$@" ;;
     db_export)           db_export "$@" ;;
     db_import)           db_import "$@" ;;
+    build)               server_build_operate "build" ;;
+    rebuild)             server_build_operate "rebuild" ;;
+    clean)               server_build_operate "clean" ;;
+    release)             server_build_operate "release" ;;
     *)                   print_help; exit 2 ;;
 esac

@@ -131,26 +131,30 @@
                     Background="{StaticResource LineBrush}"
                     Margin="0,0,0,12" />
 
-            <!-- 服务器（仅布局，功能待定） -->
+            <!-- 服务器 -->
             <TextBlock Text="服务器"
                        Style="{StaticResource SectionTitleText}" />
             <StackPanel Orientation="Horizontal"
                         Margin="0,0,0,10">
                 <Button Content="编译"
                         Style="{StaticResource ActionButton}"
-                        MinWidth="64" />
+                        MinWidth="64"
+                        Command="{Binding BuildCommand}" />
                 <Button Content="重编"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding RebuildCommand}" />
                 <Button Content="清理"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding CleanCommand}" />
                 <Button Content="发布"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding PublishCommand}" />
             </StackPanel>
 
             <StackPanel Orientation="Horizontal">

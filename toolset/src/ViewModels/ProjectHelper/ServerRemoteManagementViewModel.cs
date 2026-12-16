@@ -62,6 +62,10 @@ namespace ToolSet.ViewModels.ProjectHelper
             ExportDiffCommand = new RelayCommand(ExportDiff);
             ExportCommand = new RelayCommand(Export);
             ImportCommand = new RelayCommand(Import);
+            BuildCommand = new RelayCommand(Build);
+            RebuildCommand = new RelayCommand(Rebuild);
+            CleanCommand = new RelayCommand(Clean);
+            PublishCommand = new RelayCommand(Publish);
 
             LoadFromConfig();
         }
@@ -101,6 +105,18 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         /// <summary>导入数据：调 remote_server_operate.bat db_import，数据库类型、服ID和备份文件名在控制台里输入。</summary>
         public ICommand ImportCommand { get; }
+
+        /// <summary>编译：调 remote_server_operate.bat build，通过 SSH 调用 CentOS 上的 develop_tool.sh 执行 server_tool.sh -o build。</summary>
+        public ICommand BuildCommand { get; }
+
+        /// <summary>重编：调 remote_server_operate.bat rebuild，通过 SSH 调用 CentOS 上的 develop_tool.sh 执行 server_tool.sh -o rebuild。</summary>
+        public ICommand RebuildCommand { get; }
+
+        /// <summary>清理：调 remote_server_operate.bat clean，通过 SSH 调用 CentOS 上的 develop_tool.sh 执行 server_tool.sh -o clean。</summary>
+        public ICommand CleanCommand { get; }
+
+        /// <summary>发布：调 remote_server_operate.bat release，通过 SSH 调用 CentOS 上的 develop_tool.sh 执行 server_tool.sh -o release。</summary>
+        public ICommand PublishCommand { get; }
 
         /// <summary>输入框内容与配置不一致时为 true，用于显示「取消 / 确认」按钮。</summary>
         public bool HasPendingChanges
@@ -184,6 +200,14 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         private void Import() => RunDatabaseAction("db_import");
 
+        private void Build() => RunServerTool("build");
+
+        private void Rebuild() => RunServerTool("rebuild");
+
+        private void Clean() => RunServerTool("clean");
+
+        private void Publish() => RunServerTool("release");
+
         /// <summary>
         /// 远程数据库操作统一走 scripts/remote_server_operate.bat：
         /// 传功能名和当前项目名称，数据库类型/服ID/备份文件名由脚本在控制台里输入，
@@ -191,6 +215,16 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// </summary>
         /// <param name="action">脚本功能名：db_create / db_delete / db_clear / db_update / db_export_structure / db_export_diff / db_export_def / db_query / db_export / db_import。</param>
         private void RunDatabaseAction(string action)
+            => _scripts.RunInConsole(
+                AppScripts.GetScriptPath(ServerScriptFileName),
+                action, CurrentProjectName);
+
+        /// <summary>
+        /// 远程服务器操作统一走 scripts/remote_server_operate.bat：
+        /// 传功能名和当前项目名称，再通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh。
+        /// </summary>
+        /// <param name="action">脚本功能名：build / rebuild / clean / release。</param>
+        private void RunServerTool(string action)
             => _scripts.RunInConsole(
                 AppScripts.GetScriptPath(ServerScriptFileName),
                 action, CurrentProjectName);

@@ -9,6 +9,8 @@ chcp 936 >nul
 :::        db_query <项目名称>（查询）
 :::        db_create / db_delete / db_clear / db_update / db_export_structure / db_export_diff / db_export_def / db_export / db_import <项目名称>
 :::        数据库操作通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，数据库类型和服ID执行时输入
+:::        build / rebuild / clean / release <项目名称>
+:::        服务器操作通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，执行 server_tool.sh
 :::连接信息取 exe 同级 config\config.json 的「环境部署/Remote_MySql_配置」（hostname / port / username / password）
 :::mysql.exe 取「环境部署/Local_MySql_配置」的 dirpath（本机客户端安装目录）
 :::例: remote_server_operate.bat db_test
@@ -44,6 +46,13 @@ for %%a in (db_create db_delete db_clear db_update db_export_structure db_export
     )
 )
 
+for %%a in (build rebuild clean release) do (
+    if /i "!action!"=="%%a" (
+        call :server_operate
+        goto :finish
+    )
+)
+
 echo [错误] 未定义的功能: !action!
 call :print_usage
 exit /b 1
@@ -61,6 +70,7 @@ echo   db_query ^<项目名称^> - 查询数据库
 echo   db_create / db_delete / db_clear / db_update / db_export_structure / db_export_diff / db_export_def / db_export ^<项目名称^>
 echo              通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，数据库类型和服ID执行时输入
 echo   db_import ^<项目名称^> - 导入数据：输入数据库类型、服ID和 /home/block/backup 下的备份文件名
+echo   build / rebuild / clean / release ^<项目名称^> - 服务器操作：编译 / 重编 / 清理 / 发布
 exit /b 0
 
 ::::------------------------------------------------------------
@@ -91,6 +101,22 @@ if "!project_name!"=="" (
 
 echo "[远程] sudo /root/bin/develop_tool.sh !project_name! db_query"
 call "%~dp0sshcall_centos.bat" "sudo /root/bin/develop_tool.sh !project_name! db_query"
+exit /b !errorlevel!
+
+::::------------------------------------------------------------
+::::服务器操作：编译 / 重编 / 清理 / 发布，
+::::通过 sshcall_centos.bat 调用 CentOS 上的 sudo /root/bin/develop_tool.sh
+::::  入参: 第2个参数 项目名称；全局变量 action
+::::------------------------------------------------------------
+:server_operate
+if "!project_name!"=="" (
+    echo [错误] 未指定项目名称
+    exit /b 1
+)
+
+set "remote_command=sudo /root/bin/develop_tool.sh !project_name! !action!"
+echo "[远程] !remote_command!"
+call "%~dp0sshcall_centos.bat" "!remote_command!"
 exit /b !errorlevel!
 
 ::::------------------------------------------------------------
