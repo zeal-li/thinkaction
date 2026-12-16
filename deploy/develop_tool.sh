@@ -451,22 +451,72 @@ function db_import
     echo "[导入] 完成: ${db_name}"
 }
 
-#编译 / 重编 / 清理 / 发布：执行项目 server/skynet 下的 server_tool.sh
-function server_build_operate
+#编译：执行项目 server/skynet 下的 server_tool.sh
+function build
 {
-    local action="$1"
     local server_tool="${project_dir}/server/skynet/server_tool.sh"
     if [[ ! -f "${server_tool}" ]]; then
         echo "[错误] 未找到 server_tool.sh: ${server_tool}"
         exit 1
     fi
 
-    echo "[操作] ${action}: ${server_tool}"
-    if ! bash "${server_tool}" -o "${action}"; then
-        echo "[错误] ${action} 执行失败"
+    echo "[操作] build: ${server_tool}"
+    if ! bash "${server_tool}" -o "build"; then
+        echo "[错误] build 执行失败"
         exit 1
     fi
-    echo "[操作] ${action} 完成"
+    echo "[操作] build 完成"
+}
+
+#重编：执行项目 server/skynet 下的 server_tool.sh
+function rebuild
+{
+    local server_tool="${project_dir}/server/skynet/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    echo "[操作] rebuild: ${server_tool}"
+    if ! bash "${server_tool}" -o "rebuild"; then
+        echo "[错误] rebuild 执行失败"
+        exit 1
+    fi
+    echo "[操作] rebuild 完成"
+}
+
+#清理：执行项目 server/skynet 下的 server_tool.sh
+function clean
+{
+    local server_tool="${project_dir}/server/skynet/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    echo "[操作] clean: ${server_tool}"
+    if ! bash "${server_tool}" -o "clean"; then
+        echo "[错误] clean 执行失败"
+        exit 1
+    fi
+    echo "[操作] clean 完成"
+}
+
+#发布：执行项目 server/skynet 下的 server_tool.sh
+function release
+{
+    local server_tool="${project_dir}/server/skynet/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    echo "[操作] release: ${server_tool}"
+    if ! bash "${server_tool}" -o "release"; then
+        echo "[错误] release 执行失败"
+        exit 1
+    fi
+    echo "[操作] release 完成"
 }
 
 if [[ $# -lt 2 ]]; then
@@ -507,9 +557,9 @@ case "${server_operate}" in
     db_query)            db_query "$@" ;;
     db_export)           db_export "$@" ;;
     db_import)           db_import "$@" ;;
-    build)               server_build_operate "build" ;;
-    rebuild)             server_build_operate "rebuild" ;;
-    clean)               server_build_operate "clean" ;;
-    release)             server_build_operate "release" ;;
+    build)               build ;;
+    rebuild)             rebuild ;;
+    clean)               clean ;;
+    release)             release ;;
     *)                   print_help; exit 2 ;;
 esac
