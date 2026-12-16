@@ -505,7 +505,7 @@ set "replace_base_port=%~2"
 set "replace_plat_name=%~3"
 set "replace_server_id=%~4"
 set "replace_source=!skynet_dir!\ikun\launchconfig\templateconfig\!replace_model!_config_vars.sh"
-set "replace_file=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars_tmp.sh"
+set "replace_file=!skynet_dir!\ikun\launchconfig\!replace_model!_config_vars_!replace_server_id!.sh"
 
 if not exist "!replace_source!" (
     echo [´íÎó] Î´ÕÒµ½Æô·şÅäÖÃÄ£°å: !replace_source!
