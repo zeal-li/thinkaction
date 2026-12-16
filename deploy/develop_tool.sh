@@ -50,6 +50,12 @@ CentOS 开发服操作工具
         导入：把 /home/block/backup 下的备份文件导入数据库
     build / rebuild / clean / release
         编译 / 重编 / 清理 / 发布：执行 /data/game/<项目名称>/server/skynet/server_tool.sh -o <操作名称>
+    start <数据库类型> <服ID>
+        开服：执行 /data/game/<项目名称>/server/release/server_tool.sh -o start -m <数据库类型> -n <项目名称> -s <服ID>
+    stop <数据库类型> [服ID]
+        关服：执行 /data/game/<项目名称>/server/release/server_tool.sh -o stop -m <数据库类型> -n <项目名称> [-s <服ID>]
+    status <数据库类型> [服ID]
+        查看：执行 /data/game/<项目名称>/server/release/server_tool.sh -o status -m <数据库类型> -n <项目名称> [-s <服ID>]
 
 示例:
     $0 ikun_01_cn db_create dbserver 1
@@ -64,6 +70,9 @@ CentOS 开发服操作工具
     $0 ikun_01_cn db_import dbserver 1 dbserver_ikun_01_cn_1_202611231155.sql
     $0 ikun_01_cn build
     $0 ikun_01_cn release
+    $0 ikun_01_cn start dbserver 1
+    $0 ikun_01_cn stop dbserver 1
+    $0 ikun_01_cn status dbserver 1
 EOF
 }
 
@@ -519,6 +528,92 @@ function release
     echo "[操作] release 完成"
 }
 
+#开服：执行项目 server/release 下的 server_tool.sh
+function start
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    check_server_id "${server_id}"
+
+    local server_tool="${project_dir}/server/release/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    echo "[操作] start: ${server_tool} -m ${db_type} -n ${project_name} -s ${server_id}"
+    if ! bash "${server_tool}" -o "start" -m "${db_type}" -n "${project_name}" -s "${server_id}"; then
+        echo "[错误] start 执行失败"
+        exit 1
+    fi
+    echo "[操作] start 完成"
+}
+
+#关服：执行项目 server/release 下的 server_tool.sh
+function stop
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    if [[ -n "${server_id}" ]]; then
+        check_server_id "${server_id}"
+    fi
+
+    local server_tool="${project_dir}/server/release/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    local server_args=(-o "stop" -m "${db_type}" -n "${project_name}")
+    if [[ -n "${server_id}" ]]; then
+        server_args+=(-s "${server_id}")
+    fi
+
+    echo "[操作] stop: ${server_tool} ${server_args[*]}"
+    if ! bash "${server_tool}" "${server_args[@]}"; then
+        echo "[错误] stop 执行失败"
+        exit 1
+    fi
+    echo "[操作] stop 完成"
+}
+
+#查看：执行项目 server/release 下的 server_tool.sh
+function status
+{
+    local db_type="${1:-}"
+    local server_id="${2:-}"
+
+    check_db_type "${db_type}"
+
+    if [[ -n "${server_id}" ]]; then
+        check_server_id "${server_id}"
+    fi
+
+    local server_tool="${project_dir}/server/release/server_tool.sh"
+    if [[ ! -f "${server_tool}" ]]; then
+        echo "[错误] 未找到 server_tool.sh: ${server_tool}"
+        exit 1
+    fi
+
+    local server_args=(-o "status" -m "${db_type}" -n "${project_name}")
+    if [[ -n "${server_id}" ]]; then
+        server_args+=(-s "${server_id}")
+    fi
+
+    echo "[操作] status: ${server_tool} ${server_args[*]}"
+    if ! bash "${server_tool}" "${server_args[@]}"; then
+        echo "[错误] status 执行失败"
+        exit 1
+    fi
+    echo "[操作] status 完成"
+}
+
 if [[ $# -lt 2 ]]; then
     print_help
     exit 1
@@ -561,5 +656,8 @@ case "${server_operate}" in
     rebuild)             rebuild ;;
     clean)               clean ;;
     release)             release ;;
+    start)               start "$@" ;;
+    stop)                stop "$@" ;;
+    status)              status "$@" ;;
     *)                   print_help; exit 2 ;;
 esac

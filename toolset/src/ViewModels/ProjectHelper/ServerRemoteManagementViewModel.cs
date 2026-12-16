@@ -66,6 +66,9 @@ namespace ToolSet.ViewModels.ProjectHelper
             RebuildCommand = new RelayCommand(Rebuild);
             CleanCommand = new RelayCommand(Clean);
             PublishCommand = new RelayCommand(Publish);
+            StartGameServerCommand = new RelayCommand(StartGameServer);
+            StopGameServerCommand = new RelayCommand(StopGameServer);
+            ViewGameServerCommand = new RelayCommand(ViewGameServer);
 
             LoadFromConfig();
         }
@@ -117,6 +120,15 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         /// <summary>发布：调 remote_server_operate.bat release，通过 SSH 调用 CentOS 上的 develop_tool.sh 执行 server_tool.sh -o release。</summary>
         public ICommand PublishCommand { get; }
+
+        /// <summary>开服：调 remote_server_operate.bat start，服务器类型和服ID在控制台里输入。</summary>
+        public ICommand StartGameServerCommand { get; }
+
+        /// <summary>关服：调 remote_server_operate.bat stop，服务器类型和服ID在控制台里输入。</summary>
+        public ICommand StopGameServerCommand { get; }
+
+        /// <summary>查看：调 remote_server_operate.bat status，服务器类型和服ID在控制台里输入。</summary>
+        public ICommand ViewGameServerCommand { get; }
 
         /// <summary>输入框内容与配置不一致时为 true，用于显示「取消 / 确认」按钮。</summary>
         public bool HasPendingChanges
@@ -208,6 +220,12 @@ namespace ToolSet.ViewModels.ProjectHelper
 
         private void Publish() => RunServerTool("release");
 
+        private void StartGameServer() => RunServerControl("start");
+
+        private void StopGameServer() => RunServerControl("stop");
+
+        private void ViewGameServer() => RunServerControl("status");
+
         /// <summary>
         /// 远程数据库操作统一走 scripts/remote_server_operate.bat：
         /// 传功能名和当前项目名称，数据库类型/服ID/备份文件名由脚本在控制台里输入，
@@ -225,6 +243,17 @@ namespace ToolSet.ViewModels.ProjectHelper
         /// </summary>
         /// <param name="action">脚本功能名：build / rebuild / clean / release。</param>
         private void RunServerTool(string action)
+            => _scripts.RunInConsole(
+                AppScripts.GetScriptPath(ServerScriptFileName),
+                action, CurrentProjectName);
+
+        /// <summary>
+        /// 远程服务器控制统一走 scripts/remote_server_operate.bat：
+        /// 传功能名和当前项目名称，服务器类型和服ID由脚本在控制台里输入，
+        /// 再通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh 执行 server_tool.sh -o &lt;start|stop|status&gt;。
+        /// </summary>
+        /// <param name="action">脚本功能名：start / stop / status。</param>
+        private void RunServerControl(string action)
             => _scripts.RunInConsole(
                 AppScripts.GetScriptPath(ServerScriptFileName),
                 action, CurrentProjectName);

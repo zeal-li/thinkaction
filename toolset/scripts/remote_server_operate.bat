@@ -11,6 +11,8 @@ chcp 936 >nul
 :::        数据库操作通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，数据库类型和服ID执行时输入
 :::        build / rebuild / clean / release <项目名称>
 :::        服务器操作通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，执行 server_tool.sh
+:::        start / stop / status <项目名称>
+:::        开服 / 关服 / 查看：通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，服务器类型和服ID执行时输入
 :::连接信息取 exe 同级 config\config.json 的「环境部署/Remote_MySql_配置」（hostname / port / username / password）
 :::mysql.exe 取「环境部署/Local_MySql_配置」的 dirpath（本机客户端安装目录）
 :::例: remote_server_operate.bat db_test
@@ -39,9 +41,9 @@ if /i "!action!"=="db_import" (
     goto :finish
 )
 
-for %%a in (db_create db_delete db_clear db_update db_export_structure db_export_diff db_export_def db_export) do (
+for %%a in (db_create db_delete db_clear db_update db_export_structure db_export_diff db_export_def db_export start stop status) do (
     if /i "!action!"=="%%a" (
-        call :db_operate
+        call :develop_operate
         goto :finish
     )
 )
@@ -71,6 +73,7 @@ echo   db_create / db_delete / db_clear / db_update / db_export_structure / db_e
 echo              通过 SSH 调用 CentOS 上的 sudo /root/bin/develop_tool.sh，数据库类型和服ID执行时输入
 echo   db_import ^<项目名称^> - 导入数据：输入数据库类型、服ID和 /home/block/backup 下的备份文件名
 echo   build / rebuild / clean / release ^<项目名称^> - 服务器操作：编译 / 重编 / 清理 / 发布
+echo   start / stop / status ^<项目名称^> - 开服 / 关服 / 查看：服务器类型和服ID执行时输入
 exit /b 0
 
 ::::------------------------------------------------------------
@@ -120,11 +123,11 @@ call "%~dp0sshcall_centos.bat" "!remote_command!"
 exit /b !errorlevel!
 
 ::::------------------------------------------------------------
-::::数据库操作公共流程：输入数据库类型和服ID，
-::::通过 sshcall_centos.bat 调用 CentOS 上的 sudo /root/bin/develop_tool.sh
+::::公共流程：数据库操作 / 开服 / 关服 / 查看（start / stop / status），
+::::输入服务器类型和服ID，通过 sshcall_centos.bat 调用 CentOS 上的 sudo /root/bin/develop_tool.sh
 ::::  入参: 第2个参数 项目名称；全局变量 action
 ::::------------------------------------------------------------
-:db_operate
+:develop_operate
 if "!project_name!"=="" (
     echo [错误] 未指定项目名称
     exit /b 1

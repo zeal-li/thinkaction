@@ -160,15 +160,18 @@
             <StackPanel Orientation="Horizontal">
                 <Button Content="开服"
                         Style="{StaticResource ActionButton}"
-                        MinWidth="64" />
+                        MinWidth="64"
+                        Command="{Binding StartGameServerCommand}" />
                 <Button Content="关服"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding StopGameServerCommand}" />
                 <Button Content="查看"
                         Style="{StaticResource ActionButton}"
                         MinWidth="64"
-                        Margin="8,0,0,0" />
+                        Margin="8,0,0,0"
+                        Command="{Binding ViewGameServerCommand}" />
             </StackPanel>
 
             <StackPanel Orientation="Horizontal"
